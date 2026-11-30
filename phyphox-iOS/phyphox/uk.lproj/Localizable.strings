@@ -225,7 +225,7 @@
 "beeperStop" = "Звук закінчення";
 "activate_all" = "Активувати все";
 "deactivate_all" = "Деактивувати все";
-"common_unit_short_arbitrary_unit" = "відн.од.";
+"common_unit_short_arbitrary_unit" = "відн. од.";
 "common_unit_short_second" = "с";
 "common_unit_short_milli_second" = "мс";
 "common_unit_short_hertz" = "Гц";
@@ -269,7 +269,7 @@
 "common_unit_short_milli_bar" = "мбар";
 "common_unit_short_bar" = "бар";
 "common_unit_short_inch_of_mercury" = "дюйм рт. ст.";
-"common_unit_short_psi" = "psi";
+"common_unit_short_psi" = "фунт/дюйм²";
 "common_unit_short_kelvin" = "К";
 "common_unit_short_degree_fahrenheit" = "°F";
 "common_quantity_short_time" = "t";
@@ -294,7 +294,7 @@
 "common_direction_short_north_east" = "ПнСх";
 "common_direction_short_south_east" = "ПдСх";
 "common_direction_short_north_west" = "ПнЗх";
-"common_direction_short_south_west" = "ПдСх";
+"common_direction_short_south_west" = "ПдЗх";
 "common_musical_note_a2" = "А2";
 "common_musical_note_bb2" = "A#2 / Bb2";
 "common_musical_note_b2" = "B2";
