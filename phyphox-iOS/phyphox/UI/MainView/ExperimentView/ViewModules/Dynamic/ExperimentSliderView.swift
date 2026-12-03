@@ -12,10 +12,8 @@ import QuartzCore
 
 private let spacing: CGFloat = 10.0
 
-//Like the RangeSlider below, a touch on the slider must never start a scroll or the swipe to the
-//next tab, which would otherwise claim a horizontal drag of the thumb. Unlike the RangeSlider,
-//UISlider may use internal gesture recognizers for its own tracking, so only recognizers of
-//other views are blocked.
+//A touch on the slider must not start a scroll or the tab swipe; unlike the RangeSlider, UISlider has internal recognizers
+//of its own, so only recognizers of other views are blocked
 private final class PhyphoxSlider: UISlider {
     override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
         if gestureRecognizer.view === self {
@@ -44,12 +42,12 @@ final class ExperimentSliderView: UIView, DynamicViewModule, DescriptorBoundView
     }
 
     var dynamicLabelHeight = 0.0
-    private var textFieldWidth: CGFloat = 100.0
+    private let textFieldWidth: CGFloat = 100.0
 
-    private let uiSlider: UISlider
-    private let rangeSlider = RangeSlider(frame: CGRectZero)
-    private let label = UILabel()
-    private let sliderValue = UILabel()
+    let uiSlider: UISlider
+    let rangeSlider = RangeSlider(frame: CGRectZero)
+    let label = UILabel()
+    let sliderValue = UILabel()
     
     private let minValueLabel = UILabel()
     private let maxValueLabel = UILabel()
@@ -74,7 +72,10 @@ final class ExperimentSliderView: UIView, DynamicViewModule, DescriptorBoundView
         label.text = descriptor.localizedLabel
         label.font = UIFont.preferredFont(forTextStyle: .body)
         label.textColor = UIColor(named: "textColor")
-        label.textAlignment = .center
+        //verticalLayout (with showValue): label, value and slider in three rows, the label following align (left by
+        //default); without a label the value takes its row (1.21)
+        label.textAlignment = descriptor.verticalLayout ? descriptor.align.textAlignment : .center
+        label.isHidden = !descriptor.hasLabel
         
         minValueLabel.numberOfLines = 0
         minValueLabel.text = numberFormatter(for: descriptor.minValue)
@@ -94,7 +95,8 @@ final class ExperimentSliderView: UIView, DynamicViewModule, DescriptorBoundView
         sliderValue.font = UIFont.preferredFont(forTextStyle: .body)
         sliderValue.textColor = UIColor(named: "textColor")
         sliderValue.backgroundColor =  UIColor.lightGray.withAlphaComponent(0.2)
-        sliderValue.textAlignment = .center
+        //In its own row the value spans the width and its text follows align (left by default, as on Android)
+        sliderValue.textAlignment = stackedRows ? descriptor.align.textAlignment : .center
         sliderValue.adjustsFontSizeToFitWidth = true
         
         if(descriptor.type == SliderType.Normal){
@@ -173,8 +175,20 @@ final class ExperimentSliderView: UIView, DynamicViewModule, DescriptorBoundView
         fatalError("init(coder:) has not been implemented")
     }
     
+    ///With showValue: the label on its own row (verticalLayout) or no label at all - the value row then spans the width
+    private var stackedRows: Bool {
+        return descriptor.showValue && (!descriptor.hasLabel || descriptor.verticalLayout)
+    }
+
     override func sizeThatFits(_ size: CGSize) -> CGSize {
         
+        if stackedRows {
+            let rowHeight = Utility.measureHeightOfText(minValueLabel.text ?? "-") * 1.5
+            dynamicLabelHeight = rowHeight
+            let labelRow = descriptor.hasLabel ? label.sizeThatFits(CGSize(width: size.width - 20.0, height: CGFLOAT_MAX)).height : 0
+            return CGSize(width: size.width, height: labelRow + 2 * rowHeight)
+        }
+
         if(descriptor.showValue){
             let s1 = label.sizeThatFits(size)
             var s2 = sliderValue.sizeThatFits(size)
@@ -202,16 +216,22 @@ final class ExperimentSliderView: UIView, DynamicViewModule, DescriptorBoundView
         var sliderContainerYValue = 0.0
         
         let paddingForSliderRow = 10.0
-        
-        if(descriptor.showValue){
+
+        if stackedRows {
+            let rowWidth = bounds.width - 2 * paddingForSliderRow
+            let labelRow = descriptor.hasLabel ? label.sizeThatFits(CGSize(width: rowWidth, height: CGFLOAT_MAX)).height : 0
+            label.frame = CGRect(x: paddingForSliderRow, y: 0, width: rowWidth, height: labelRow)
+            sliderValue.frame = CGRect(x: paddingForSliderRow, y: labelRow + (dynamicLabelHeight - h2)/2.0, width: rowWidth, height: h2)
+            sliderContainerYValue = labelRow + dynamicLabelHeight + (dynamicLabelHeight - h2)/2.0
+        }
+        else if(descriptor.showValue){
             sliderContainerYValue = bounds.height / 2.0
             sliderContainerYValue = sliderContainerYValue + 10.0
             
-            if(descriptor.type == SliderType.Range){
-                textFieldWidth *= 1.25
-            }
+            //Wider for the two values of a range; per layout, as scaling the stored width grew the field on every pass
+            let valueWidth = descriptor.type == SliderType.Range ? textFieldWidth * 1.25 : textFieldWidth
             
-            sliderValue.frame = CGRect(origin: CGPoint(x: (bounds.width + spacing)/2.0, y: (bounds.height - h2)/2.0 - 12.0) , size: CGSize(width: textFieldWidth, height: h2))
+            sliderValue.frame = CGRect(origin: CGPoint(x: (bounds.width + spacing)/2.0, y: (bounds.height - h2)/2.0 - 12.0) , size: CGSize(width: valueWidth, height: h2))
             let measuredWidthOfLabel = Utility.measureWidthOfText(label.text ?? "-")
             let labelOffset = (((bounds.width ) / 2.0) - measuredWidthOfLabel) / 2.0
             label.frame = CGRect(origin: CGPoint(x: labelOffset , y: (bounds.height - dynamicLabelHeight)/2.0 - 12.0) , size: CGSize(width: w, height: dynamicLabelHeight))
@@ -242,11 +262,10 @@ final class ExperimentSliderView: UIView, DynamicViewModule, DescriptorBoundView
     }
     
     func update(){
-        //If a buffer was cleared, write the default back while the slider is not being
-        //dragged, so the setting is not lost for subsequent analysis cycles (matching
-        //Android's re-init)
+        //A cleared buffer gets the default back while not dragging (matching Android's re-init; Experiment.seedInputDefaults() does
+        //the same per page at the moments that matter). NaN counts as no value: the slider cannot show it
         if(SliderType.Normal == descriptor.type){
-            if let buffer = sliderBuffer, buffer.last == nil, !uiSlider.isTracking {
+            if let buffer = sliderBuffer, buffer.last?.isNaN ?? true, !uiSlider.isTracking {
                 buffer.replaceValues([descriptor.defaultValue])
             }
             uiSlider.value = Float(sliderBuffer?.last ?? descriptor.defaultValue)
@@ -255,10 +274,10 @@ final class ExperimentSliderView: UIView, DynamicViewModule, DescriptorBoundView
 
         if(SliderType.Range == descriptor.type){
             if !rangeSlider.isTracking {
-                if let buffer = rangeSliderLowerBuffer, buffer.last == nil {
+                if let buffer = rangeSliderLowerBuffer, buffer.last?.isNaN ?? true {
                     buffer.replaceValues([descriptor.minValue])
                 }
-                if let buffer = rangeSliderUpperBuffer, buffer.last == nil {
+                if let buffer = rangeSliderUpperBuffer, buffer.last?.isNaN ?? true {
                     buffer.replaceValues([descriptor.maxValue])
                 }
             }
@@ -521,11 +540,8 @@ class RangeSlider: UIControl{
 
     // MARK: - Accessibility
 
-    //The thumbs are CALayers of a custom UIControl, which carries no accessibility semantics of
-    //its own: without these elements VoiceOver and Switch Control cannot reach either end of the
-    //range (and neither can a UI test). Each thumb is an adjustable element that moves by the
-    //slider's step, or by a twentieth of the range where no step is given, and stays bounded by
-    //the other thumb exactly as dragging does.
+    //The thumbs are CALayers of a custom UIControl with no accessibility semantics; each is an adjustable element moving by the
+    //step (or a twentieth of the range), bounded by the other thumb as dragging is
     private lazy var thumbElements: [RangeSliderThumbAccessibilityElement] = [
         RangeSliderThumbAccessibilityElement(slider: self, isLower: true),
         RangeSliderThumbAccessibilityElement(slider: self, isLower: false)
@@ -545,8 +561,7 @@ class RangeSlider: UIControl{
     }
 
     private func updateAccessibilityFrames() {
-        //A thumb is small; the touchable area around it is what a user aims at, so that is what
-        //the accessibility frame describes
+        //The touchable area around the small thumb is what the accessibility frame describes
         for element in thumbElements {
             let layer = element.isLower ? lowerThumbLayer : upperThumbLayer
             element.accessibilityFrameInContainerSpace = layer.frame.insetBy(dx: -thumbWidth / 2, dy: -thumbWidth / 2)
@@ -573,8 +588,7 @@ class RangeSlider: UIControl{
     }
 }
 
-//One end of a RangeSlider, as assistive technology sees it: an adjustable element reporting the
-//value it stands for and moving that end by one step per adjustment.
+//One end of a RangeSlider as assistive technology sees it: an adjustable element moving that end by one step
 private final class RangeSliderThumbAccessibilityElement: UIAccessibilityElement {
     private weak var slider: RangeSlider?
     let isLower: Bool

@@ -12,8 +12,7 @@ import CoreBluetooth
 // MARK: - Extensions required for the initialization of an Experiment instance.
 private extension SensorDescriptor {
     func buffer(for component: String, from buffers: [String: DataBuffer]) -> DataBuffer? {
-        //Component names from the experiment file are matched case-insensitively
-        //(enum-case-insensitive rule in phyphox-docs, matching Android)
+        //Component names fold case (enum-case-insensitive in phyphox-docs, matching Android)
         return (outputs.first(where: { $0.component?.lowercased() == component.lowercased() })?.bufferName).map { buffers[$0] } ?? nil
     }
 }
@@ -27,7 +26,7 @@ private extension ExperimentSensorInput {
         let absBuffer = descriptor.buffer(for: "abs", from: buffers)
         let accuracyBuffer = descriptor.buffer(for: "accuracy", from: buffers)
 
-        self.init(sensorType: descriptor.sensor, timeReference: timeReference, calibrated: true, motionSession: MotionSession.sharedSession(), rate: descriptor.rate, rateStrategy: descriptor.rateStrategy!, average: descriptor.average, stride: descriptor.stride, ignoreUnavailable: descriptor.ignoreUnavailable, xBuffer: xBuffer, yBuffer: yBuffer, zBuffer: zBuffer, tBuffer: tBuffer, absBuffer: absBuffer, accuracyBuffer: accuracyBuffer)
+        self.init(sensorType: descriptor.sensor, timeReference: timeReference, calibrated: !descriptor.preferUncalibrated, motionSession: MotionSession.sharedSession(), rate: descriptor.rate, rateStrategy: descriptor.rateStrategy!, average: descriptor.average, stride: descriptor.stride, ignoreUnavailable: descriptor.ignoreUnavailable, xBuffer: xBuffer, yBuffer: yBuffer, zBuffer: zBuffer, tBuffer: tBuffer, absBuffer: absBuffer, accuracyBuffer: accuracyBuffer)
     }
 }
 
@@ -52,8 +51,14 @@ private extension ExperimentCameraInput {
         let isoBuffer = descriptor.buffer(for: "iso", from: buffers)
         let apertureBuffer = descriptor.buffer(for: "aperture", from: buffers)
         let pixelPosition = descriptor.buffer(for: "pixelPosition", from: buffers)
+        let redBuffer = descriptor.buffer(for: "red", from: buffers)
+        let greenBuffer = descriptor.buffer(for: "green", from: buffers)
+        let blueBuffer = descriptor.buffer(for: "blue", from: buffers)
+        let linearRedBuffer = descriptor.buffer(for: "linearRed", from: buffers)
+        let linearGreenBuffer = descriptor.buffer(for: "linearGreen", from: buffers)
+        let linearBlueBuffer = descriptor.buffer(for: "linearBlue", from: buffers)
 
-        self.init(timeReference: timeReference, luminanceBuffer: luminanceBuffer, lumaBuffer: lumaBuffer, hueBuffer: hueBuffer, saturationBuffer: saturationBuffer, valueBuffer: valueBuffer, shutterSpeedBuffer: shutterSpeedBuffer, isoBuffer: isoBuffer, apertureBuffer: apertureBuffer, tBuffer: tBuffer, pixelPosition: pixelPosition, x1: descriptor.x1, x2: descriptor.x2, y1: descriptor.y1, y2: descriptor.y2, autoExposure: descriptor.autoExposure, aeStrategy: descriptor.aeStrategy, aeFPSTarget: descriptor.aeFPSTarget, locked: descriptor.locked, feature: descriptor.feature)
+        self.init(timeReference: timeReference, luminanceBuffer: luminanceBuffer, lumaBuffer: lumaBuffer, hueBuffer: hueBuffer, saturationBuffer: saturationBuffer, valueBuffer: valueBuffer, shutterSpeedBuffer: shutterSpeedBuffer, isoBuffer: isoBuffer, apertureBuffer: apertureBuffer, tBuffer: tBuffer, pixelPosition: pixelPosition, redBuffer: redBuffer, greenBuffer: greenBuffer, blueBuffer: blueBuffer, linearRedBuffer: linearRedBuffer, linearGreenBuffer: linearGreenBuffer, linearBlueBuffer: linearBlueBuffer, x1: descriptor.x1, x2: descriptor.x2, y1: descriptor.y1, y2: descriptor.y2, autoExposure: descriptor.autoExposure, aeStrategy: descriptor.aeStrategy, aeFPSTarget: descriptor.aeFPSTarget, locked: descriptor.locked, feature: descriptor.feature)
     }
 }
 
@@ -118,7 +123,7 @@ private extension ExperimentBluetoothOutput {
 }
 
 // Mark: - Constants
-public let latestSupportedFileVersion = SemanticVersion(major: 1, minor: 20, patch: 0)
+public let latestSupportedFileVersion = SemanticVersion(major: 1, minor: 21, patch: 0)
 
 // Mark: - Phyphox Element Handler
 
@@ -169,11 +174,8 @@ final class PhyphoxElementHandler: ResultElementHandler, LookupElementHandler {
         
         let isLink = try attributes.optionalValue(for: .isLink) ?? false
 
-        //The file format version is strictly "major.minor". Reject any other shape - in particular
-        //a three-part app version like "1.2.0" mistakenly used here, which SemanticVersion would
-        //otherwise reinterpret as 1.2.0 and load, even on an app that a genuine newer file version
-        //would have refused. This matches the Android parser, which requires a plain integer after
-        //the dot and rejects "1.2.0" ("Unable to interpret the file version").
+        //Strictly "major.minor": SemanticVersion would otherwise accept a three-part app version like "1.2.0" and load it;
+        //Android rejects that too ("Unable to interpret the file version")
         guard versionString.components(separatedBy: ".").count == 2, let version = SemanticVersion(string: versionString) else {
             throw ElementHandlerError.unexpectedAttributeValue("version")
         }
@@ -185,8 +187,7 @@ final class PhyphoxElementHandler: ResultElementHandler, LookupElementHandler {
         let translationBlocks = try translationsHandler.expectOptionalResult()
         let translations = translationBlocks.map { ExperimentTranslationCollection(translations: $0, defaultLanguageCode: locale) } ?? ExperimentTranslationCollection(translations: [:], defaultLanguageCode: "en")
 
-        //The metadata children tolerate repetition, last occurrence wins (lastResult above) -
-        //unlike every other child of the root element, where a duplicate stays an error
+        //Metadata children tolerate repetition, last occurrence wins (lastResult); elsewhere a duplicate child stays an error
         guard let title = titleHandler.lastResult() ?? translations.selectedTranslation?.titleString else {
             throw ElementHandlerError.missingElement("title")
         }
@@ -206,11 +207,8 @@ final class PhyphoxElementHandler: ResultElementHandler, LookupElementHandler {
         
         let links = linkHandler.results
 
-        //The label identifies a link, so it must be unique among the root links, and a link in a
-        //translation block that matches no base label is an addition, which needs a URL of its
-        //own. Both are checked for every translation block, not just the applied one, so an
-        //invalid file fails to load regardless of the user's locale
-        //(translation-link-matching in phyphox-docs).
+        //Labels must be unique among root links, and a translated link matching no base label needs its own URL; checked
+        //for every translation block so an invalid file fails regardless of locale (translation-link-matching in phyphox-docs)
         var seenLinkLabels = Set<String>()
         for link in links {
             guard seenLinkLabels.insert(link.label).inserted else {
@@ -276,18 +274,18 @@ final class PhyphoxElementHandler: ResultElementHandler, LookupElementHandler {
         var bluetoothOutputs: [ExperimentBluetoothOutput] = []
         var bluetoothDeviceMap: [String:ExperimentBluetoothDevice] = [:]
         
-        func getBluetoothDeviceForId(id: String?, name: String?, uuid: CBUUID?, autoConnect: Bool) -> ExperimentBluetoothDevice {
+        func getBluetoothDeviceForId(id: String?, nameFilter: BluetoothNameFilter, uuid: CBUUID?, autoConnect: Bool) -> ExperimentBluetoothDevice {
             let bluetoothDevice: ExperimentBluetoothDevice
             if let id = id, id != "" {
                 if let device = bluetoothDeviceMap[id] {
                     bluetoothDevice = device
                 } else {
-                    bluetoothDevice = ExperimentBluetoothDevice(id: id, name: name, uuid: uuid, autoConnect: autoConnect)
+                    bluetoothDevice = ExperimentBluetoothDevice(id: id, nameFilter: nameFilter, uuid: uuid, autoConnect: autoConnect)
                     bluetoothDeviceMap[id] = bluetoothDevice
                     bluetoothDevices.append(bluetoothDevice)
                 }
             } else {
-                bluetoothDevice = ExperimentBluetoothDevice(id: nil, name: name, uuid: uuid, autoConnect: autoConnect)
+                bluetoothDevice = ExperimentBluetoothDevice(id: nil, nameFilter: nameFilter, uuid: uuid, autoConnect: autoConnect)
                 bluetoothDevices.append(bluetoothDevice)
             }
             return bluetoothDevice
@@ -295,13 +293,13 @@ final class PhyphoxElementHandler: ResultElementHandler, LookupElementHandler {
         
         if let descriptors = inputDescriptor?.bluetooth {
             for descriptor in descriptors {
-                let device = getBluetoothDeviceForId(id: descriptor.id, name: descriptor.name, uuid: descriptor.uuid, autoConnect: descriptor.autoConnect)
+                let device = getBluetoothDeviceForId(id: descriptor.id, nameFilter: descriptor.nameFilter, uuid: descriptor.uuid, autoConnect: descriptor.autoConnect)
                 bluetoothInputs.append(try ExperimentBluetoothInput(device: device, descriptor: descriptor, buffers: buffers, timeReference: timeReference) )
             }
         }
         if let descriptors = outputDescriptor?.bluetooth {
             for descriptor in descriptors {
-                let device = getBluetoothDeviceForId(id: descriptor.id, name: descriptor.name, uuid: descriptor.uuid, autoConnect: descriptor.autoConnect)
+                let device = getBluetoothDeviceForId(id: descriptor.id, nameFilter: descriptor.nameFilter, uuid: descriptor.uuid, autoConnect: descriptor.autoConnect)
                 bluetoothOutputs.append(try ExperimentBluetoothOutput(device: device, descriptor: descriptor, buffers: buffers) )
             }
         }
@@ -319,8 +317,7 @@ final class PhyphoxElementHandler: ResultElementHandler, LookupElementHandler {
                         send[item.id] = NetworkSendableData(source: .Buffer(buffer, keep: item.keep), additionalAttributes: item.additionalAttributes)
                     case .meta:
                         let metadata: NetworkSendableData.Source
-                        //Metadata identifiers are matched case-insensitively, like the enumerated
-                        //attribute values (enum-case-insensitive in phyphox-docs)
+                        //Metadata identifiers fold case (enum-case-insensitive in phyphox-docs)
                         switch (item.name.lowercased()) {
                         case "uniqueid": metadata = .Metadata(.uniqueId)
                         case "version": metadata = .Metadata(.version)
@@ -345,8 +342,6 @@ final class PhyphoxElementHandler: ResultElementHandler, LookupElementHandler {
                             func matchSensor(name: String, sensor: SensorType) throws -> NetworkSendableData.Source? {
                                 if name.lowercased().starts(with: sensor.description.lowercased()) {
                                     let sensorMetadata = String(name.dropFirst(sensor.description.count))
-                                    //The folding attribute decode replaces the former ad-hoc
-                                    //lowercasing of just the first letter
                                     guard let sensorMeta = SensorMetadata(attributeValue: sensorMetadata) else {
                                         throw ElementHandlerError.message("Unknown metadata name \(name)")
                                     }
@@ -402,7 +397,7 @@ final class PhyphoxElementHandler: ResultElementHandler, LookupElementHandler {
 
         let viewCollectionDescriptors = try viewsHandler.expectOptionalResult()
 
-        let viewDescriptors = try viewCollectionDescriptors?.map { ExperimentViewCollectionDescriptor(label: $0.label, translation: translations, views: try $0.views.map { try makeViewDescriptor(from: $0, timeReference: timeReference, buffers: buffers, translations: translations) })  }
+        let viewDescriptors = try viewCollectionDescriptors?.map { ExperimentViewCollectionDescriptor(label: $0.label, translation: translations, views: try $0.views.map { try makeViewDescriptor(from: $0, timeReference: timeReference, buffers: buffers, translations: translations, version: version) })  }
 
         if !isLink {
             guard viewDescriptors != nil else {
@@ -411,13 +406,18 @@ final class PhyphoxElementHandler: ResultElementHandler, LookupElementHandler {
         }
         
         let experiment = Experiment(title: title, stateTitle: stateTitle, description: description, links: links, category: category, icon: icon, color: color, appleBan: appleBan, isLink: isLink, translation: translations, buffers: buffers, timeReference: timeReference, sensorInputs: sensorInputs, depthInput: depthInput, cameraInput: cameraInput, gpsInputs: gpsInputs, audioInputs: audioInputs, audioOutput: audioOutput, flashlightOutput: flashlightOutput, bluetoothDevices: bluetoothDevices, bluetoothInputs: bluetoothInputs, bluetoothOutputs: bluetoothOutputs, networkConnections: networkConnections, viewDescriptors: viewDescriptors, analysis: analysis, export: export)
+        experiment.bufferOrder = dataContainersDescriptor?.map { $0.name } ?? []
 
         results.append(experiment)
     }
 
     /// MARK: - Helpers required for the initialization of an `Experiment` instance and for the creation of properties of `Experiment` from intermediate element handler results.
 
-    private func makeViewDescriptor(from descriptor: ViewElementDescriptor, timeReference: ExperimentTimeReference, buffers: [String: DataBuffer], translations: ExperimentTranslationCollection?) throws -> ViewDescriptor {
+    private func makeViewDescriptor(from descriptor: ViewElementDescriptor, timeReference: ExperimentTimeReference, buffers: [String: DataBuffer], translations: ExperimentTranslationCollection?, version: SemanticVersion) throws -> ViewDescriptor {
+        //The unit attributes become logical units here, where the file version is known (Unit.parse)
+        func unit(_ raw: String?) -> Unit? {
+            return raw.map { Unit.parse($0, version: version, translation: translations) }
+        }
         switch descriptor {
         case .separator(let descriptor):
 
@@ -428,7 +428,7 @@ final class PhyphoxElementHandler: ResultElementHandler, LookupElementHandler {
             
             let visibilityBuffer = try getVisibilityBuffer(visibilityKey: descriptor.visibility, buffers: buffers, context: "image")
             
-            return ImageViewDescriptor(visibilityBuffer: visibilityBuffer,  src: descriptor.src, scale: descriptor.scale, darkFilter: descriptor.darkFilter, lightFilter: descriptor.lightFilter)
+            return ImageViewDescriptor(visibilityBuffer: visibilityBuffer,  src: descriptor.src, lightSrc: descriptor.lightSrc, darkSrc: descriptor.darkSrc, scale: descriptor.scale, darkFilter: descriptor.darkFilter, lightFilter: descriptor.lightFilter)
         case .info(let descriptor):
             
             let visibilityBuffer = try getVisibilityBuffer(visibilityKey: descriptor.visibility, buffers: buffers, context: "info")
@@ -441,7 +441,7 @@ final class PhyphoxElementHandler: ResultElementHandler, LookupElementHandler {
             
             let visibilityBuffer = try getVisibilityBuffer(visibilityKey: descriptor.visibility, buffers: buffers, context: "value")
 
-            return ValueViewDescriptor(label: descriptor.label, visibilityBuffer: visibilityBuffer, color: descriptor.color, translation: translations, size: descriptor.size, scientific: descriptor.scientific, precision: descriptor.precision, unit: descriptor.unit, factor: descriptor.factor, buffer: buffer, mappings: descriptor.mappings, positiveUnit: descriptor.positiveUnit, negativeUnit: descriptor.negativeUnit, valueFormat: descriptor.valueFormat)
+            return ValueViewDescriptor(label: descriptor.label, visibilityBuffer: visibilityBuffer, color: descriptor.color, translation: translations, size: descriptor.size, scientific: descriptor.scientific, precision: descriptor.precision, unit: unit(descriptor.unit) ?? .empty, factor: descriptor.factor, buffer: buffer, mappings: descriptor.mappings, positiveUnit: descriptor.positiveUnit, negativeUnit: descriptor.negativeUnit, valueFormat: descriptor.valueFormat, verticalLayout: descriptor.verticalLayout, align: descriptor.align)
                 
         case .edit(let descriptor):
             guard let buffer = buffers[descriptor.outputBufferName] else {
@@ -454,7 +454,7 @@ final class PhyphoxElementHandler: ResultElementHandler, LookupElementHandler {
             
             let visibilityBuffer = try getVisibilityBuffer(visibilityKey: descriptor.visibility, buffers: buffers, context: "edit")
 
-            return EditViewDescriptor(label: descriptor.label, visibilityBuffer: visibilityBuffer, translation: translations, signed: descriptor.signed, decimal: descriptor.decimal, unit: descriptor.unit, factor: descriptor.factor, min: descriptor.min, max: descriptor.max, defaultValue: descriptor.defaultValue, buffer: buffer)
+            return EditViewDescriptor(label: descriptor.label, visibilityBuffer: visibilityBuffer, translation: translations, signed: descriptor.signed, decimal: descriptor.decimal, unit: unit(descriptor.unit) ?? .empty, factor: descriptor.factor, min: descriptor.min, max: descriptor.max, defaultValue: descriptor.defaultValue, buffer: buffer, verticalLayout: descriptor.verticalLayout, align: descriptor.align)
 
         case .button(let descriptor):
             let dataFlow = try descriptor.dataFlow.map { flow -> (ExperimentAnalysisDataInput, DataBuffer) in
@@ -536,7 +536,7 @@ final class PhyphoxElementHandler: ResultElementHandler, LookupElementHandler {
             let visibilityBuffer = try getVisibilityBuffer(visibilityKey: descriptor.visibility, buffers: buffers, context: "graph")
             
 
-            return GraphViewDescriptor(label: descriptor.label, visibilityBuffer: visibilityBuffer,  translation: translations, xLabel: descriptor.xLabel, yLabel: descriptor.yLabel, zLabel: descriptor.zLabel, xUnit: descriptor.xUnit, yUnit: descriptor.yUnit, zUnit: descriptor.zUnit, yxUnit: descriptor.yxUnit, timeReference: timeReference, timeOnX: descriptor.timeOnX, timeOnY: descriptor.timeOnY, systemTime: descriptor.systemTime, linearTime: descriptor.linearTime, hideTimeMarkers: descriptor.hideTimeMarkers, xInputBuffers: xBuffers, yInputBuffers: yBuffers, zInputBuffers: zBuffers, logX: descriptor.logX, logY: descriptor.logY, logZ: descriptor.logZ, xPrecision: descriptor.xPrecision, yPrecision: descriptor.yPrecision, zPrecision: descriptor.zPrecision, suppressScientificNotation: descriptor.suppressScientificNotation, scaleMinX: descriptor.scaleMinX, scaleMaxX: descriptor.scaleMaxX, scaleMinY: descriptor.scaleMinY, scaleMaxY: descriptor.scaleMaxY, scaleMinZ: descriptor.scaleMinZ, scaleMaxZ: descriptor.scaleMaxZ, minX: descriptor.minX, maxX: descriptor.maxX, minY: descriptor.minY, maxY: descriptor.maxY, minZ: descriptor.minZ, maxZ: descriptor.maxZ, followX: descriptor.followX, aspectRatio: descriptor.aspectRatio, partialUpdate: descriptor.partialUpdate, history: descriptor.history, style: descriptor.style, lineWidth: descriptor.lineWidth, color: descriptor.color, mapWidth: descriptor.mapWidth, colorMap: descriptor.colorMap, showColorScale: descriptor.showColorScale, interpolateMapColors: descriptor.interpolateMapColors, pickLabel: descriptor.pickLabel, pickOutputs: pickOutputs)
+            return GraphViewDescriptor(label: descriptor.label, visibilityBuffer: visibilityBuffer,  translation: translations, xLabel: descriptor.xLabel, yLabel: descriptor.yLabel, zLabel: descriptor.zLabel, xUnit: unit(descriptor.xUnit), yUnit: unit(descriptor.yUnit), zUnit: unit(descriptor.zUnit), yxUnit: unit(descriptor.yxUnit), timeReference: timeReference, timeOnX: descriptor.timeOnX, timeOnY: descriptor.timeOnY, systemTime: descriptor.systemTime, linearTime: descriptor.linearTime, hideTimeMarkers: descriptor.hideTimeMarkers, xInputBuffers: xBuffers, yInputBuffers: yBuffers, zInputBuffers: zBuffers, logX: descriptor.logX, logY: descriptor.logY, logZ: descriptor.logZ, xPrecision: descriptor.xPrecision, yPrecision: descriptor.yPrecision, zPrecision: descriptor.zPrecision, suppressScientificNotation: descriptor.suppressScientificNotation, scaleMinX: descriptor.scaleMinX, scaleMaxX: descriptor.scaleMaxX, scaleMinY: descriptor.scaleMinY, scaleMaxY: descriptor.scaleMaxY, scaleMinZ: descriptor.scaleMinZ, scaleMaxZ: descriptor.scaleMaxZ, minX: descriptor.minX, maxX: descriptor.maxX, minY: descriptor.minY, maxY: descriptor.maxY, minZ: descriptor.minZ, maxZ: descriptor.maxZ, followX: descriptor.followX, aspectRatio: descriptor.aspectRatio, partialUpdate: descriptor.partialUpdate, history: descriptor.history, style: descriptor.style, lineWidth: descriptor.lineWidth, color: descriptor.color, mapWidth: descriptor.mapWidth, colorMap: descriptor.colorMap, showColorScale: descriptor.showColorScale, interpolateMapColors: descriptor.interpolateMapColors, pickLabel: descriptor.pickLabel, pickOutputs: pickOutputs, plotLeft: descriptor.plotLeft, plotTop: descriptor.plotTop, plotRight: descriptor.plotRight, plotBottom: descriptor.plotBottom)
             
         case .depthGUI(let descriptor):
             
@@ -555,7 +555,7 @@ final class PhyphoxElementHandler: ResultElementHandler, LookupElementHandler {
             
             let visibilityBuffer = try getVisibilityBuffer(visibilityKey: descriptor.visibility, buffers: buffers, context: "switch")
             
-            return SwitchViewDescriptor(label: descriptor.label, visibilityBuffer: visibilityBuffer, translation: translations, defaultValue: descriptor.defaultValue, buffer: buffer)
+            return SwitchViewDescriptor(label: descriptor.label, visibilityBuffer: visibilityBuffer, translation: translations, defaultValue: descriptor.defaultValue, buffer: buffer, verticalLayout: descriptor.verticalLayout, align: descriptor.align)
             
         case .dropdown(let descriptor):
             guard let buffer = buffers[descriptor.outputBufferName] else {
@@ -568,7 +568,7 @@ final class PhyphoxElementHandler: ResultElementHandler, LookupElementHandler {
             
             let visibilityBuffer = try getVisibilityBuffer(visibilityKey: descriptor.visibility, buffers: buffers, context: "dropdown")
             
-            return DropdownViewDescriptor(label: descriptor.label, visibilityBuffer: visibilityBuffer, defaultValue: descriptor.defaultValue, buffer: buffer, mappings: descriptor.mappings, translation: translations)
+            return DropdownViewDescriptor(label: descriptor.label, visibilityBuffer: visibilityBuffer, defaultValue: descriptor.defaultValue, buffer: buffer, mappings: descriptor.mappings, translation: translations, verticalLayout: descriptor.verticalLayout, align: descriptor.align)
             
         case .slider(let descriptor):
             
@@ -607,7 +607,7 @@ final class PhyphoxElementHandler: ResultElementHandler, LookupElementHandler {
             
             let visibilityBuffer = try getVisibilityBuffer(visibilityKey: descriptor.visibility, buffers: buffers, context: "slider")
             
-            return SliderViewDescriptor(label: descriptor.label, visibilityBuffer: visibilityBuffer, minValue: descriptor.minValue, maxValue: descriptor.maxValue, stepSize: descriptor.stepSize, defaultValue: descriptor.defaultValue, precision: descriptor.precision, outputBuffers: outputBuffers, translation: translations, type: descriptor.type, showValue: descriptor.showValue)
+            return SliderViewDescriptor(label: descriptor.label, visibilityBuffer: visibilityBuffer, minValue: descriptor.minValue, maxValue: descriptor.maxValue, stepSize: descriptor.stepSize, defaultValue: descriptor.defaultValue, precision: descriptor.precision, outputBuffers: outputBuffers, translation: translations, type: descriptor.type, showValue: descriptor.showValue, verticalLayout: descriptor.verticalLayout, align: descriptor.align)
             
             
             
@@ -617,7 +617,65 @@ final class PhyphoxElementHandler: ResultElementHandler, LookupElementHandler {
             
             return CameraViewDescriptor(label: descriptor.label, visibilityBuffer: visibilityBuffer, exposureAdjustmentLevel: descriptor.exposureAdjustmentLevel,
                                         grayscale: descriptor.grayscale, markOverexposure: descriptor.markOverexposure, markUnderexposure: descriptor.markUnderexposure, showControls: descriptor.showControls, translation: translations)
-            
+
+        //The drawing elements of file format 1.21 (drawing.md)
+        case .geometry(let descriptor):
+            let visibilityBuffer = try getVisibilityBuffer(visibilityKey: descriptor.visibility, buffers: buffers, context: "geometry")
+
+            return GeometryViewDescriptor(visibilityBuffer: visibilityBuffer, attributes: descriptor)
+
+        case .scale(let descriptor):
+            let visibilityBuffer = try getVisibilityBuffer(visibilityKey: descriptor.visibility, buffers: buffers, context: "scale")
+            func boundBuffer(_ name: String?) throws -> DataBuffer? {
+                guard let name = name else { return nil }
+                guard let buffer = buffers[name] else {
+                    throw ElementHandlerError.missingElement("data-container \(name) for scale")
+                }
+                return buffer
+            }
+
+            return ScaleViewDescriptor(label: descriptor.label, translation: translations, visibilityBuffer: visibilityBuffer, unit: unit(descriptor.unit) ?? .empty, minBuffer: try boundBuffer(descriptor.minInputBufferName), maxBuffer: try boundBuffer(descriptor.maxInputBufferName), attributes: descriptor)
+
+        //The view groups of file format 1.21 (groups.md): their children are made the same way, recursively
+        case .vertical(let descriptor):
+            let visibilityBuffer = try getVisibilityBuffer(visibilityKey: descriptor.visibility, buffers: buffers, context: "vertical")
+            let children = try descriptor.children.map { try makeViewDescriptor(from: $0, timeReference: timeReference, buffers: buffers, translations: translations, version: version) }
+
+            return VerticalViewDescriptor(visibilityBuffer: visibilityBuffer, children: children, spacing: descriptor.spacing)
+
+        case .horizontal(let descriptor):
+            let visibilityBuffer = try getVisibilityBuffer(visibilityKey: descriptor.visibility, buffers: buffers, context: "horizontal")
+            let children = try descriptor.children.map { try makeViewDescriptor(from: $0, timeReference: timeReference, buffers: buffers, translations: translations, version: version) }
+
+            return HorizontalViewDescriptor(visibilityBuffer: visibilityBuffer, children: children, weights: descriptor.weights, spacing: descriptor.spacing)
+
+        case .grid(let descriptor):
+            let visibilityBuffer = try getVisibilityBuffer(visibilityKey: descriptor.visibility, buffers: buffers, context: "grid")
+            let children = try descriptor.children.map { try makeViewDescriptor(from: $0, timeReference: timeReference, buffers: buffers, translations: translations, version: version) }
+
+            return GridViewDescriptor(visibilityBuffer: visibilityBuffer, children: children, maxWidth: descriptor.maxWidth, maxWidthUnit: descriptor.maxWidthUnit, fillLastRow: descriptor.fillLastRow, spacing: descriptor.spacing)
+
+        case .stack(let descriptor):
+            let visibilityBuffer = try getVisibilityBuffer(visibilityKey: descriptor.visibility, buffers: buffers, context: "stack")
+            let children = try descriptor.children.map { try makeViewDescriptor(from: $0, timeReference: timeReference, buffers: buffers, translations: translations, version: version) }
+
+            return StackViewDescriptor(visibilityBuffer: visibilityBuffer, children: children)
+
+        case .transform(let descriptor):
+            let visibilityBuffer = try getVisibilityBuffer(visibilityKey: descriptor.visibility, buffers: buffers, context: "transform")
+            let inputs = try descriptor.inputs.map { input -> TransformInput in
+                var buffer: DataBuffer? = nil
+                if let bufferName = input.bufferName {
+                    guard let found = buffers[bufferName] else {
+                        throw ElementHandlerError.missingElement("data-container \(bufferName) for transform")
+                    }
+                    buffer = found
+                }
+                return TransformInput(property: input.property, buffer: buffer, value: input.value, min: input.min, max: input.max, mapMin: input.mapMin, mapMax: input.mapMax, clamp: input.clamp)
+            }
+            let child = try makeViewDescriptor(from: descriptor.child, timeReference: timeReference, buffers: buffers, translations: translations, version: version)
+
+            return TransformViewDescriptor(visibilityBuffer: visibilityBuffer, originX: descriptor.originX, originY: descriptor.originY, inputs: inputs, child: child)
         }
         
     }
@@ -768,8 +826,7 @@ final class PhyphoxElementHandler: ResultElementHandler, LookupElementHandler {
             let staticBuffer = descriptor.staticBuffer
             let baseContents = descriptor.baseContents
 
-            //The clearGroup name is translatable and, like on Android, resolved at parse time:
-            //buffers are grouped by the translated name, which is also what the user selects.
+            //clearGroup is translatable and resolved at parse time like on Android: buffers group by the translated name
             let clearGroup = descriptor.clearGroup.map { translations.localizeString($0) }
 
             let buffer = try DataBuffer(name: name, size: bufferSize, baseContents: baseContents, static: staticBuffer, clearGroup: clearGroup)

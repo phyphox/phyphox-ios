@@ -11,6 +11,8 @@ import Foundation
 struct SliderViewElementDescriptor{
     var label: String
     var visibility: String
+    var verticalLayout: Bool
+    var align: InfoViewElementDescriptor.TextAlignment
     var minValue: Double
     var maxValue: Double
     var stepSize: Double
@@ -74,6 +76,8 @@ final class SliderViewElementHandler: ResultElementHandler, LookupElementHandler
     private enum Attribute: String, AttributeKey {
         case label
         case visibility
+        case verticalLayout
+        case align
         case minValue
         case maxValue
         case stepSize
@@ -98,6 +102,8 @@ final class SliderViewElementHandler: ResultElementHandler, LookupElementHandler
         
         let label = attributes.optionalString(for: .label) ?? ""
         let visibility = attributes.optionalString(for: .visibility) ?? ""
+        let verticalLayout = try attributes.optionalValue(for: .verticalLayout) ?? false
+        let align: InfoViewElementDescriptor.TextAlignment = try attributes.optionalValue(for: .align) ?? .left
         let minValue = try attributes.optionalValue(for: .minValue) ?? 0.0
         let maxValue = try attributes.optionalValue(for: .maxValue) ?? 1.0
         let stepSize = try attributes.optionalValue(for: .stepSize) ?? 1.0
@@ -106,8 +112,7 @@ final class SliderViewElementHandler: ResultElementHandler, LookupElementHandler
         let type = attributes.optionalString(for: .type) ?? "normal"
         let showValue = try attributes.optionalValue(for: .showValue) ?? true
 
-        //Matched case-insensitively; an unknown type is an error, not a range slider
-        //(enum-case-insensitive and enum-invalid-value in phyphox-docs)
+        //Folds case; an unknown type is an error, not a range slider (enum-case-insensitive/enum-invalid-value in phyphox-docs)
         let sliderType: SliderType
         switch type.lowercased() {
         case "normal": sliderType = SliderType.Normal
@@ -115,10 +120,8 @@ final class SliderViewElementHandler: ResultElementHandler, LookupElementHandler
         default: throw ElementHandlerError.unexpectedAttributeValue("type")
         }
         
-        //The outputs are validated against the slot tables Android uses: a normal slider takes
-        //exactly one output (its value attribute is not consulted), a range slider fills
-        //lowerValue and upperValue, each exactly once, with unnamed outputs taking the next free
-        //one
+        //Validated against Android's slot tables: a normal slider takes exactly one output (value attribute ignored), a range
+        //slider fills lowerValue and upperValue each exactly once, unnamed outputs taking the next free one
         let outputBufferName = (sliderType == .Normal) ? rangeSliderOutputHandler.results.first?.bufferName : nil
 
         var outputBufferNames_: [String] = []
@@ -152,6 +155,8 @@ final class SliderViewElementHandler: ResultElementHandler, LookupElementHandler
         results.append(.slider(SliderViewElementDescriptor(
             label: label,
             visibility: visibility,
+            verticalLayout: verticalLayout,
+            align: align,
             minValue: minValue,
             maxValue: maxValue,
             stepSize: stepSize,

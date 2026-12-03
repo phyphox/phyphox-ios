@@ -8,45 +8,59 @@
 
 import Foundation
 
-final class ExperimentImageView: UIView, DescriptorBoundViewModule {
+final class ExperimentImageView: UIView, DescriptorBoundViewModule, ResizingViewModule {
     let descriptor: ImageViewDescriptor
     let fontScale = UIFont.preferredFont(forTextStyle: .footnote).pointSize
     var image: UIImage?
     var imageView: UIView
+    var onResize: (() -> Void)?
+
+    //lightSrc/darkSrc swap the file with the interface mode (file format 1.21), so it is loaded again on a mode change
+    private let resourceFolder: URL?
+    private(set) var shownSrc: String
 
     private let sideMargins:CGFloat = 10.0
     private let verticalMargins:CGFloat = 10.0
     
     required init?(descriptor: ImageViewDescriptor, resourceFolder: URL?) {
         self.descriptor = descriptor
+        self.resourceFolder = resourceFolder
         
-        //The src attribute comes from the experiment file, which is not trustworthy: refuse any
-        //path traversal so it cannot reach outside the resource folder
-        let srcIsSafe = !descriptor.src.components(separatedBy: "/").contains("..")
-        if srcIsSafe, let resourceFolder = resourceFolder {
-            let src = resourceFolder.appendingPathComponent(descriptor.src).path
-            image = UIImage(contentsOfFile: src)
-        }
-        if srcIsSafe, image == nil {
-            //Fall back to the internal images bundled with phyphox (at the moment only
-            //hue.png), which allows external experiment files to reuse the bundled images
-            image = UIImage(contentsOfFile: experimentsBaseURL.appendingPathComponent("res").appendingPathComponent(descriptor.src).path)
-        }
-
-        if let image = image {
-            let iv = UIImageView(image: image)
-            imageView = iv
-        } else {
-            let tv = UITextView()
-            tv.text = "Image not available"
-            imageView = tv
-        }
+        shownSrc = descriptor.src(dark: ExperimentImageView.isDarkMode)
+        image = ExperimentImageView.loadImage(shownSrc, in: resourceFolder)
+        imageView = ExperimentImageView.makeImageView(image)
         
         super.init(frame: .zero)
         
         addSubview(imageView)
         
-        applyFilter()
+        applyMode()
+    }
+
+    private static func loadImage(_ src: String, in resourceFolder: URL?) -> UIImage? {
+        guard let file = Experiment.resolveResource(src, in: resourceFolder) else { return nil }
+        return UIImage(contentsOfFile: file.path)
+    }
+
+    //A file that cannot be opened shows "Image not available" - there is no fallback to src
+    private static func makeImageView(_ image: UIImage?) -> UIView {
+        if let image = image {
+            return UIImageView(image: image)
+        } else {
+            let tv = UITextView()
+            tv.text = "Image not available"
+            return tv
+        }
+    }
+
+    private static var isDarkMode: Bool {
+        if SettingBundleHelper.getAppMode() == Utility.LIGHT_MODE {
+            return false
+        } else if SettingBundleHelper.getAppMode() == Utility.DARK_MODE {
+            return true
+        } else {
+            return UIScreen.main.traitCollection.userInterfaceStyle == .dark
+        }
     }
     
     func applyGivenFilter(filter: ImageViewElementDescriptor.Filter) {
@@ -68,22 +82,25 @@ final class ExperimentImageView: UIView, DescriptorBoundViewModule {
         }
     }
     
-    func applyFilter() {
-        guard #available(iOS 13.0, *) else {
-            applyGivenFilter(filter: descriptor.lightFilter)
-            return
-        }
-        if SettingBundleHelper.getAppMode() == Utility.LIGHT_MODE {
-            applyGivenFilter(filter: descriptor.lightFilter)
-        } else if SettingBundleHelper.getAppMode() == Utility.DARK_MODE {
-            applyGivenFilter(filter: descriptor.darkFilter)
-        } else {
-            if UIScreen.main.traitCollection.userInterfaceStyle == .dark {
-                applyGivenFilter(filter: descriptor.darkFilter)
-            } else {
-                applyGivenFilter(filter: descriptor.lightFilter)
+    func applyMode() {
+        let dark = ExperimentImageView.isDarkMode
+        let src = descriptor.src(dark: dark)
+        if src != shownSrc {
+            shownSrc = src
+            image = ExperimentImageView.loadImage(src, in: resourceFolder)
+            imageView.removeFromSuperview()
+            imageView = ExperimentImageView.makeImageView(image)
+            addSubview(imageView)
+            //The box follows the image shown, which may have another aspect ratio. A view group places its children in
+            //its own layoutSubviews, which an unchanged group size would not trigger.
+            var ancestor: UIView? = self
+            while let view = ancestor, !(view is UITableViewCell) {
+                view.setNeedsLayout()
+                ancestor = view.superview
             }
+            onResize?()
         }
+        applyGivenFilter(filter: dark ? descriptor.darkFilter : descriptor.lightFilter)
     }
 
     @available(*, unavailable)
@@ -95,9 +112,7 @@ final class ExperimentImageView: UIView, DescriptorBoundViewModule {
         if let image = image {
             let aspect = image.size.width / image.size.height
             let w = descriptor.scale * size.width - 2*sideMargins
-            //A degenerate image (zero width or height, e.g. a corrupt resource) makes aspect NaN
-            //or infinite; w/aspect would then be NaN and returning it as a row height aborts the
-            //table view. Collapse the image to no content height in that case instead.
+            //A degenerate image makes aspect NaN/infinite; a NaN row height aborts the table view
             let h = (aspect.isFinite && aspect > 0) ? w / aspect : 0
             return CGSize(width: w, height: h + 2*verticalMargins)
         } else {
@@ -112,10 +127,8 @@ final class ExperimentImageView: UIView, DescriptorBoundViewModule {
     
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection)
-        if #available(iOS 13.0, *) {
-            if self.traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) {
-                applyFilter()
-            }
+        if self.traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) {
+            applyMode()
         }
     }
 }

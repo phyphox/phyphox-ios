@@ -13,7 +13,6 @@ import ARKit
 import Metal
 import MetalKit
 
-@available(iOS 14.0, *)
 protocol DepthGUIDelegate {
     func updateFrame(frame: ARFrame)
     func updateResolution(resolution: CGSize)
@@ -31,7 +30,6 @@ protocol DepthGUISelectionDelegate {
 extension MTKView: RenderDestinationProvider {
 }
 
-@available(iOS 14.0, *)
 final class ExperimentDepthGUIView: UIView, DescriptorBoundViewModule, ResizableViewModule, MTKViewDelegate, DepthGUIDelegate {
     
     var resolution: CGSize?
@@ -113,9 +111,9 @@ final class ExperimentDepthGUIView: UIView, DescriptorBoundViewModule, Resizable
 
         addSubview(label)
         
-        let unfoldRect = CGRect(x: 5, y: 5, width: 20, height: 20)
-        unfoldMoreImageView.frame = unfoldRect
-        unfoldLessImageView.frame = unfoldRect
+        unfoldMoreImageView.frame = ExperimentDepthGUIView.unfoldRect
+        unfoldLessImageView.frame = ExperimentDepthGUIView.exclusiveUnfoldRect
+        unfoldLessImageView.contentMode = .scaleAspectFit
         unfoldLessImageView.isHidden = true
         unfoldMoreImageView.isHidden = false
         
@@ -150,17 +148,33 @@ final class ExperimentDepthGUIView: UIView, DescriptorBoundViewModule, Resizable
         case .hidden:
             return CGSize.init(width: 0, height: 0)
         default:
-            let labelh = label.sizeThatFits(size).height
+            //No title row without a label (file format 1.21)
+            let labelh = descriptor.hasLabel ? label.sizeThatFits(size).height : 0
             
             return CGSize(width: size.width, height: Swift.min((size.width-2*sideMargins)/descriptor.aspectRatio + labelh + 2*spacing, size.height))
         }
     }
     
+    //The collapse icon of the maximized preview is drawn one and a half times the size of the expand icon (the whole view
+    //takes the tap)
+    private static let unfoldRect = CGRect(x: 5, y: 5, width: 20, height: 20)
+    private static let exclusiveUnfoldRect = CGRect(x: 5, y: 3, width: 30, height: 30)
+
     override func layoutSubviews() {
         super.layoutSubviews()
         let s = label.sizeThatFits(frame.size)
-        label.frame = CGRect(x: (frame.size.width-s.width)/2.0, y: spacing, width: s.width, height: s.height)
-        
+        //The title is centred; next to the large collapse icon it starts right of the icon instead
+        var labelX = (frame.size.width-s.width)/2.0
+        var labelWidth = s.width
+        if resizableState == .exclusive {
+            let minX = unfoldLessImageView.frame.maxX + 5
+            if labelX < minX {
+                labelX = minX
+                labelWidth = Swift.max(Swift.min(labelWidth, frame.size.width - minX - 5), 0)
+            }
+        }
+        label.frame = CGRect(x: labelX, y: spacing, width: labelWidth, height: s.height)
+
         let orientation = UIApplication.shared.windows.first(where: { $0.isKeyWindow })?.windowScene?.interfaceOrientation ?? .portrait
         
         var buttonS = resizableState == .exclusive ? aggregationBtn.sizeThatFits(frame.size) : CGSize(width: 0, height: 0)
@@ -354,7 +368,6 @@ final class ExperimentDepthGUIView: UIView, DescriptorBoundViewModule, Resizable
     }
 }
 
-@available(iOS 14.0, *)
 extension ExperimentDepthGUIView: VisibilityControllableViewModule {
     var visibilityBuffer: DataBuffer? { descriptor.visibilityBuffer }
 }

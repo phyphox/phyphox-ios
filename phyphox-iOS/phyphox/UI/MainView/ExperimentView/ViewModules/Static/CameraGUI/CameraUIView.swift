@@ -12,7 +12,6 @@ import MetalKit
 import Combine
 
 
-@available(iOS 13.0, *)
 class CameraViewModel {
     var cameraUIDataModel: CameraUIDataModel
     
@@ -22,7 +21,6 @@ class CameraViewModel {
 }
 
 
-@available(iOS 13.0, *)
 class CameraUIDataModel {
     var cameraIsMaximized: Bool = false
     var cameraSize: CGSize = CGSize(width: 0, height: 0)
@@ -44,7 +42,6 @@ enum CameraShowControlsState {
     case NEVER
 }
 
-@available(iOS 14.0, *)
 final class ExperimentCameraUIView: UIView, CameraGUIDelegate, ResizableViewModule, UICollectionViewDataSource, UICollectionViewDelegate, UICollectionViewDelegateFlowLayout, CameraSettingsModel.SettingsChangeObserver {
     
     var cameraModelOwner: CameraModelOwner? {
@@ -76,6 +73,8 @@ final class ExperimentCameraUIView: UIView, CameraGUIDelegate, ResizableViewModu
     private let previewResizingButton : UIButton
     private var headerView: UIView!
     private var zoomSlider: ZoomSlider?
+    //Automatic / locked / temperature with tint, shown in place of the value list
+    private(set) var whiteBalanceControl: WhiteBalanceControlView?
     
     //Metal
     private let metalView = MTKView()
@@ -161,7 +160,7 @@ final class ExperimentCameraUIView: UIView, CameraGUIDelegate, ResizableViewModu
     static let controlSpectrumOrientationHeight = 50.0
     
     var spectrumOrientation: SpectrumOrientation {
-        cameraModelOwner?.cameraModel?.spectrumOrientation ?? .landscape
+        cameraModelOwner?.cameraModel?.spectrumOrientation ?? .portrait
     }
     
     required init?(descriptor: CameraViewDescriptor) {
@@ -256,17 +255,12 @@ final class ExperimentCameraUIView: UIView, CameraGUIDelegate, ResizableViewModu
         headerView.frame = CGRect(x: sideMargins, y: spacing, width: frame.width-2*sideMargins, height: headSize.height)
         
         //Controls
-        //In fullscreen landscape the main camera controls become a vertical column at the right
-        //edge, using the full height with the labels moving next to the icons, like on Android,
-        //so the preview keeps the full (scarce) height
+        //Fullscreen landscape: controls become a right-edge column (like Android) so the preview keeps the full height
         let isFullscreenLandscape = resizableState == .exclusive && frame.width > frame.height
         cameraSettingUIView?.axis = isFullscreenLandscape ? .vertical : .horizontal
         let controlButtonWidth: CGFloat = 44.0
-        //Each control is itself a stack of button and label: below each other (label centered)
-        //in the horizontal bar, next to each other (label left-aligned right beside the icon)
-        //in the vertical column. The buttons get a fixed width in the column, because their
-        //intrinsic image sizes differ wildly (some icons are scaled by insets or transforms),
-        //which would otherwise make the icon/label split inconsistent between the controls.
+        //Each control is a stack of button and label: stacked in the bar, side by side in the column. The column needs
+        //fixed button widths, as the intrinsic icon sizes differ wildly and would misalign the icon/label split.
         if let settings = cameraSettingUIView {
             for item in settings.arrangedSubviews {
                 guard let itemStack = item as? UIStackView else { continue }
@@ -287,9 +281,7 @@ final class ExperimentCameraUIView: UIView, CameraGUIDelegate, ResizableViewModu
                 }
             }
         }
-        //The column is exactly as wide as its content: the fixed icon block plus the widest of
-        //the current labels (measured with their actual font, so a system-wide text size change
-        //adapts the layout instead of breaking it)
+        //Column width = fixed icon block + widest current label (measured with its actual font)
         var controlColumnWidth: CGFloat = 0.0
         if isFullscreenLandscape, controlsVisible, let settings = cameraSettingUIView {
             var maxLabelWidth: CGFloat = 0.0
@@ -299,45 +291,89 @@ final class ExperimentCameraUIView: UIView, CameraGUIDelegate, ResizableViewModu
             }
             controlColumnWidth = controlButtonWidth + maxLabelWidth + 6.0
         }
-        let bottomWidth = frame.width - 2*sideMargins - (controlColumnWidth > 0 ? controlColumnWidth + spacing : 0)
+        //The open sub-control: the value list, the zoom list with its slider, or the white balance panel. Rows under
+        //the preview, or in fullscreen landscape a column beside the main controls (like Android) so the preview keeps
+        //the full height.
+        let listShown = !collectionView.isHidden
+        let zoomShown = !(zoomSlider?.isHidden ?? true)
+        let whiteBalanceShown = !(whiteBalanceControl?.isHidden ?? true)
+        let subControlColumnWidth: CGFloat
+        if isFullscreenLandscape && whiteBalanceShown {
+            subControlColumnWidth = WhiteBalanceControlView.verticalWidth
+        } else if isFullscreenLandscape && (listShown || zoomShown) {
+            subControlColumnWidth = zoomShown ? 100.0 : 60.0
+        } else {
+            subControlColumnWidth = 0.0
+        }
+        let rightColumnsWidth = (controlColumnWidth > 0 ? controlColumnWidth + spacing : 0) + (subControlColumnWidth > 0 ? subControlColumnWidth + spacing : 0)
+        let bottomWidth = frame.width - 2*sideMargins - rightColumnsWidth
 
-        //The spectrum orientation button only exists for spectroscopy experiments, so its row
-        //is only reserved when it is actually shown
+        //The spectrum orientation row (spectroscopy only) is only reserved while the button is shown
         let spectrumButtonShown = dialogButton.superview != nil && !dialogButton.isHidden
 
         let controlSize = controlsVisible && !isFullscreenLandscape ? CGSize(width: frame.width-2*sideMargins, height: ExperimentCameraUIView.controlHeight) : .zero
-        let controlExtraSize = collectionView.isHidden ? .zero : CGSize(width: bottomWidth, height: ExperimentCameraUIView.controlExtraHeight)
-        let controlZoomSize = (zoomSlider?.isHidden ?? true) ? .zero : CGSize(width: bottomWidth, height: ExperimentCameraUIView.controlZoomHeight)
+        let controlExtraSize = listShown && !isFullscreenLandscape ? CGSize(width: bottomWidth, height: ExperimentCameraUIView.controlExtraHeight) : .zero
+        let controlZoomSize = zoomShown && !isFullscreenLandscape ? CGSize(width: bottomWidth, height: ExperimentCameraUIView.controlZoomHeight) : .zero
+        let controlWhiteBalanceSize = whiteBalanceShown && !isFullscreenLandscape ? CGSize(width: bottomWidth, height: WhiteBalanceControlView.horizontalHeight) : .zero
+        let subControlRowsHeight = controlExtraSize.height + controlZoomSize.height + controlWhiteBalanceSize.height
         let controlSpectrumOrientationAnalysisSize = spectrumButtonShown ? CGSize(width: bottomWidth, height: ExperimentCameraUIView.controlSpectrumOrientationHeight) : .zero
-        //The button height is reduced by spacing to leave a small gap to the camera controls below
-        dialogButton.frame = CGRect(x: sideMargins, y: frame.height - controlExtraSize.height - controlZoomSize.height - controlSize.height - controlSpectrumOrientationAnalysisSize.height - 2*spacing, width: bottomWidth, height: max(controlSpectrumOrientationAnalysisSize.height - spacing, 0.0))
+        //Height reduced by spacing to leave a gap to the camera controls below
+        dialogButton.frame = CGRect(x: sideMargins, y: frame.height - subControlRowsHeight - controlSize.height - controlSpectrumOrientationAnalysisSize.height - 2*spacing, width: bottomWidth, height: max(controlSpectrumOrientationAnalysisSize.height - spacing, 0.0))
         if isFullscreenLandscape, controlsVisible, let settings = cameraSettingUIView {
-            //Top-aligned with the headline, risking a collision to buy some space, and pushed
-            //to the right edge - like on Android
+            //Top-aligned with the headline and pushed to the right edge, like on Android
             settings.frame = CGRect(x: frame.width - controlColumnWidth,
                                     y: spacing,
                                     width: controlColumnWidth, height: frame.height - 2*spacing)
         } else {
-            cameraSettingUIView?.frame = CGRect(x: sideMargins, y: frame.height - controlExtraSize.height - controlZoomSize.height - controlSize.height - 2*spacing, width: frame.width - 2*sideMargins, height: controlSize.height)
+            cameraSettingUIView?.frame = CGRect(x: sideMargins, y: frame.height - subControlRowsHeight - controlSize.height - 2*spacing, width: frame.width - 2*sideMargins, height: controlSize.height)
         }
-        collectionView.frame = CGRect(x: sideMargins, y: frame.height - controlExtraSize.height - spacing - controlZoomSize.height, width: bottomWidth, height: controlExtraSize.height)
-        self.zoomSlider?.frame = CGRect(x: sideMargins, y: frame.height - controlZoomSize.height - spacing, width: bottomWidth, height: controlZoomSize.height)
+        let listLayout = collectionView.collectionViewLayout as? UICollectionViewFlowLayout
+        if subControlColumnWidth > 0 {
+            //The column stands below the header and beside the main controls; lists run vertically, sliders stand
+            let columnX = frame.width - controlColumnWidth - (controlColumnWidth > 0 ? spacing : 0) - subControlColumnWidth
+            let columnTop = headSize.height + spacing
+            let columnHeight = frame.height - columnTop - spacing
+            //The items stand close together in the column; their size follows the direction in sizeForItemAt
+            listLayout?.scrollDirection = .vertical
+            listLayout?.minimumLineSpacing = 4
+            collectionView.contentInset = .zero
+            let listWidth = zoomShown ? subControlColumnWidth / 2 : subControlColumnWidth
+            collectionView.frame = CGRect(x: columnX, y: columnTop, width: listWidth, height: columnHeight)
+            if let zoomSlider = zoomSlider {
+                zoomSlider.transform = .identity
+                zoomSlider.bounds = CGRect(x: 0, y: 0, width: columnHeight, height: ExperimentCameraUIView.controlZoomHeight)
+                zoomSlider.transform = CGAffineTransform(rotationAngle: -.pi / 2)
+                zoomSlider.center = CGPoint(x: columnX + listWidth + (subControlColumnWidth - listWidth) / 2, y: columnTop + columnHeight / 2)
+            }
+            whiteBalanceControl?.vertical = true
+            whiteBalanceControl?.frame = CGRect(x: columnX, y: columnTop, width: subControlColumnWidth, height: columnHeight)
+        } else {
+            listLayout?.scrollDirection = .horizontal
+            listLayout?.minimumLineSpacing = 10
+            //The zoom list starts from the middle so that its first preset can be centred
+            let listInset = cameraSettingMode == .ZOOM ? bottomWidth / 2 : 0
+            collectionView.contentInset = UIEdgeInsets(top: 0, left: listInset, bottom: 0, right: listInset)
+            collectionView.frame = CGRect(x: sideMargins, y: frame.height - controlExtraSize.height - spacing - controlZoomSize.height, width: bottomWidth, height: controlExtraSize.height)
+            zoomSlider?.transform = .identity
+            zoomSlider?.frame = CGRect(x: sideMargins, y: frame.height - controlZoomSize.height - spacing, width: bottomWidth, height: controlZoomSize.height)
+            whiteBalanceControl?.vertical = false
+            whiteBalanceControl?.frame = CGRect(x: sideMargins, y: frame.height - controlWhiteBalanceSize.height - spacing, width: bottomWidth, height: controlWhiteBalanceSize.height)
+        }
 
         //Metal view
         let h, w: CGFloat
         let metalTop: CGFloat
         let metalAvailableHeight: CGFloat
         if isFullscreenLandscape {
-            //Landscape height is scarce: no decorative margins, the preview reaches from right
-            //below the header to the bottom edge (or the value picker rows when they are open)
-            let bottomRows = controlExtraSize.height + controlZoomSize.height + controlSpectrumOrientationAnalysisSize.height
+            //Height is scarce: the preview reaches from below the header to the bottom edge (or the spectrum row)
+            let bottomRows = controlSpectrumOrientationAnalysisSize.height
             metalTop = headSize.height + spacing
             metalAvailableHeight = frame.height - metalTop - bottomRows - (bottomRows > 0 ? spacing : 0)
         } else {
             metalTop = headSize.height + 2*spacing
-            metalAvailableHeight = frame.height - 5*spacing - headSize.height - controlSize.height - controlExtraSize.height - controlZoomSize.height - controlSpectrumOrientationAnalysisSize.height
+            metalAvailableHeight = frame.height - 5*spacing - headSize.height - controlSize.height - subControlRowsHeight - controlSpectrumOrientationAnalysisSize.height
         }
-        let metalAvailableWidth = frame.width - 2*sideMargins - (controlColumnWidth > 0 ? controlColumnWidth + spacing : 0)
+        let metalAvailableWidth = frame.width - 2*sideMargins - rightColumnsWidth
         let actualAspect = metalAvailableWidth / metalAvailableHeight
         let aspect = if orientation == .landscapeRight || orientation == .landscapeLeft {
             imageResolution.width / imageResolution.height
@@ -369,6 +405,11 @@ final class ExperimentCameraUIView: UIView, CameraGUIDelegate, ResizableViewModu
             }
             
             addSubview(zoomSlider!)
+
+            let whiteBalanceControl = WhiteBalanceControlView(settings: cameraModel.cameraSettingsModel)
+            whiteBalanceControl.isHidden = true
+            addSubview(whiteBalanceControl)
+            self.whiteBalanceControl = whiteBalanceControl
         }
     }
     
@@ -384,9 +425,8 @@ final class ExperimentCameraUIView: UIView, CameraGUIDelegate, ResizableViewModu
             
             exposureText?.text = String(cameraSettingsModel.currentExposureValue)+"EV"
             
-            whiteBalanceText?.text = localize( "wb_"+cameraSettingsModel.whiteBalanceColorTemperaturePresets[cameraSettingsModel.currentWhiteBalancePreset].label
-            )
-            
+            whiteBalanceText?.text = cameraSettingsModel.whiteBalanceLabel
+
             if let aeState = cameraModelOwner?.cameraModel?.autoExposureEnabled {
                 autoExposureText?.text = aeState ? localize("on") : localize("off")
             } else {
@@ -420,6 +460,15 @@ final class ExperimentCameraUIView: UIView, CameraGUIDelegate, ResizableViewModu
         }
     }
 
+    func onWhiteBalanceChange() {
+        DispatchQueue.main.async {
+            guard let cameraSettingsModel = self.cameraModelOwner?.cameraModel?.cameraSettingsModel else { return }
+            self.whiteBalanceText?.text = cameraSettingsModel.whiteBalanceLabel
+            self.whiteBalanceControl?.update()
+            self.setNeedsLayout()
+        }
+    }
+
     func updateResolution(resolution: CGSize) {
         Task.detached { @MainActor in
             self.setNeedsLayout()
@@ -427,6 +476,7 @@ final class ExperimentCameraUIView: UIView, CameraGUIDelegate, ResizableViewModu
     }
     
     func resizableStateChanged(_ newState: ResizableViewModuleState) {
+        updateResizeButtonIcon()
         if newState == .exclusive {
             cameraSettingUIView?.isHidden = !controlsVisible
             dialogButton.isHidden = !controlsVisible
@@ -550,7 +600,7 @@ final class ExperimentCameraUIView: UIView, CameraGUIDelegate, ResizableViewModu
         dialogButton.addTarget(self, action: #selector(showSpectrumOrientationDialog), for: .touchUpInside)
 
         updateSpectrumOrientationButtonIcon()
-        //Same label as the (untranslated) text of the corresponding Android button
+        //Same label as the corresponding Android button
         dialogButton.setTitle(localize("spectrum_orientation"), for: .normal)
         dialogButton.setTitleColor(UIColor(named: "textColor") ?? .white, for: .normal)
         dialogButton.titleLabel?.font = .systemFont(ofSize: 12)
@@ -581,12 +631,24 @@ final class ExperimentCameraUIView: UIView, CameraGUIDelegate, ResizableViewModu
     
     @objc func resizeTapped(_ sender: UITapGestureRecognizer) {
         if resizableState == .normal {
-            cameraPreviewViewControlButton().setImage(UIImage(systemName: "arrow.down.right.and.arrow.up.left"), for: .normal)
             layoutDelegate?.presentExclusiveLayout(self)
-    
         } else {
-            cameraPreviewViewControlButton().setImage(UIImage(systemName: "arrow.up.left.and.arrow.down.right"), for: .normal)
             layoutDelegate?.restoreLayout()
+        }
+    }
+
+    //The collapse icon of the maximized preview is drawn one and a half times the size of the expand icon, with a 44 pt touch target;
+    //the header row grows with it, nothing else moves
+    private lazy var resizeButtonHeight: NSLayoutConstraint = previewResizingButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 44)
+    private func updateResizeButtonIcon() {
+        if resizableState == .exclusive {
+            previewResizingButton.setImage(UIImage(systemName: "arrow.down.right.and.arrow.up.left"), for: .normal)
+            previewResizingButton.setPreferredSymbolConfiguration(UIImage.SymbolConfiguration(pointSize: 26), forImageIn: .normal)
+            resizeButtonHeight.isActive = true
+        } else {
+            previewResizingButton.setImage(UIImage(systemName: "arrow.up.left.and.arrow.down.right"), for: .normal)
+            previewResizingButton.setPreferredSymbolConfiguration(UIImage.SymbolConfiguration(textStyle: .body), forImageIn: .normal)
+            resizeButtonHeight.isActive = false
         }
     }
     
@@ -659,17 +721,13 @@ final class ExperimentCameraUIView: UIView, CameraGUIDelegate, ResizableViewModu
     
     @objc private func whiteBalanceButtonTapped(_ sender: UIButton) {
         handleButtonTapped(mode: .WHITE_BALANCE, additionalActions: {
-            self.selectDefaultItemInCollectionView()
-            self.updateContentInset(startListFromMiddle: false)
+            self.whiteBalanceControl?.update()
         })
     }
-    
+
+    //The list insets follow the mode and orientation in layoutSubviews
     private func updateContentInset(startListFromMiddle: Bool){
-        if(startListFromMiddle){
-            self.collectionView.contentInset = UIEdgeInsets(top: 0, left: self.frame.width / 2, bottom: 0, right: self.frame.width / 2)
-        } else{
-            self.collectionView.contentInset = UIEdgeInsets(top: 0, left: 0, bottom: 0, right: 0)
-        }
+        self.setNeedsLayout()
     }
     
     private func handleButtonTapped(mode: CameraSettingMode, additionalActions: (() -> Void)?) {
@@ -698,9 +756,6 @@ final class ExperimentCameraUIView: UIView, CameraGUIDelegate, ResizableViewModu
         else if(cameraSettingMode == .ZOOM){
             let currentZoom = self.cameraModelOwner?.cameraModel?.cameraSettingsModel.currentZoom ?? 1.0
             currentSelectionIndex = cameraSettingValues.firstIndex(where: { $0 == Float(currentZoom)}) ?? -1
-        }
-        else if(cameraSettingMode == .WHITE_BALANCE){
-            currentSelectionIndex = self.cameraModelOwner?.cameraModel?.cameraSettingsModel.currentWhiteBalancePreset ?? 0
         }
         else {
             currentSelectionIndex = 0
@@ -786,8 +841,7 @@ final class ExperimentCameraUIView: UIView, CameraGUIDelegate, ResizableViewModu
     
     @objc func showSpectrumOrientationDialog() {
 
-        //Like on Android, the user only picks the orientation of the device relative to the
-        //spectrum. A change is applied immediately; OK just dismisses the dialog.
+        //Like on Android only the device orientation is picked; a change applies immediately, OK just dismisses
         let dialogView = SpectrumAnalysisConfigurationDialogView(
             description: localize("which_spectrum_orientation"),
             options: [localize("landscape_orientation"), localize("portrait_orientation")],
@@ -835,8 +889,6 @@ final class ExperimentCameraUIView: UIView, CameraGUIDelegate, ResizableViewModu
             return cameraSettingsModel.exposureValues
         case .ZOOM:
             return cameraSettingsModel.currentZoomParameters.zoomPresets
-        case .WHITE_BALANCE:
-            return Array(stride(from: 0.0, to: Float(cameraSettingsModel.whiteBalanceColorTemperaturePresets.count), by: 1.0))
         default:
             return []
         }
@@ -926,10 +978,15 @@ final class ExperimentCameraUIView: UIView, CameraGUIDelegate, ResizableViewModu
         case .ZOOM:
             showZoomSlider = true
             isListVisible = true
-        case .ISO, .SHUTTER_SPEED, .EXPOSURE, .WHITE_BALANCE:
+        case .ISO, .SHUTTER_SPEED, .EXPOSURE:
             isListVisible = true
             showZoomSlider = false
+        case .WHITE_BALANCE:
+            isListVisible = false
+            showZoomSlider = false
         }
+        whiteBalanceControl?.isHidden = cameraSettingMode != .WHITE_BALANCE
+        setNeedsLayout()
     }
     
     private func manageLockedButtons(){
@@ -938,8 +995,7 @@ final class ExperimentCameraUIView: UIView, CameraGUIDelegate, ResizableViewModu
 
         guard let cameraModel = cameraModelOwner?.cameraModel else { return }
         let lockedControls = cameraModel.locked.keys
-        //While auto exposure is enabled, it controls shutter speed and ISO itself, so these
-        //cannot be set by the user
+        //Auto exposure controls shutter speed and ISO itself, so the user cannot
         let autoExposure = cameraModel.autoExposureEnabled
 
         shutterSpeedButton.setLocked(autoExposure || lockedControls.contains("shutter_speed"))
@@ -948,6 +1004,10 @@ final class ExperimentCameraUIView: UIView, CameraGUIDelegate, ResizableViewModu
         isoText.setLocked(autoExposure || lockedControls.contains("iso"))
         exposureButton.setLocked(lockedControls.contains("exposure"))
         exposureText.setLocked(lockedControls.contains("exposure"))
+        //Either white balance form in the file disables the control
+        let whiteBalanceLocked = cameraModel.cameraSettingsModel.whiteBalanceLockedByFile
+        whiteBalanceButton.setLocked(whiteBalanceLocked)
+        whiteBalanceText.setLocked(whiteBalanceLocked)
     }
     
     //MARK: Collection views functions
@@ -959,7 +1019,11 @@ final class ExperimentCameraUIView: UIView, CameraGUIDelegate, ResizableViewModu
     }
     
     func collectionView(_ collectionView: UICollectionView, layout collectionViewLayout: UICollectionViewLayout, sizeForItemAt indexPath: IndexPath) -> CGSize {
-        return CGSize(width: cameraSettingMode == .WHITE_BALANCE ? 100 : 40, height: ExperimentCameraUIView.controlExtraHeight + 20)
+        //In the landscape column the items are just the buttons, centred in the list's width
+        if (collectionView.collectionViewLayout as? UICollectionViewFlowLayout)?.scrollDirection == .vertical {
+            return CGSize(width: collectionView.bounds.width, height: ExperimentCameraUIView.controlExtraHeight)
+        }
+        return CGSize(width: 40, height: ExperimentCameraUIView.controlExtraHeight + 20)
 
     }
     
@@ -980,12 +1044,6 @@ final class ExperimentCameraUIView: UIView, CameraGUIDelegate, ResizableViewModu
             value = String(self.cameraSettingValues[indexPath.row]) + "EV"
         case .SHUTTER_SPEED:
             value = "1/\(Int(self.cameraSettingValues[indexPath.row]))"
-        case .WHITE_BALANCE:
-            if let settings = cameraModelOwner?.cameraModel?.cameraSettingsModel {
-                value = localize("wb_" + settings.whiteBalanceColorTemperaturePresets[indexPath.row].label)
-            } else {
-                value = String(Int(self.cameraSettingValues[indexPath.row]))
-            }
         default:
             value = String(Int(self.cameraSettingValues[indexPath.row]))
         }
@@ -1022,7 +1080,7 @@ final class ExperimentCameraUIView: UIView, CameraGUIDelegate, ResizableViewModu
                 service.setExposureValue(currentCameraSettingValue)
                 self.exposureText?.text = String(currentCameraSettingValue)+"EV"
             case .WHITE_BALANCE:
-                service.setWhiteBalancePreset(index: Int(currentCameraSettingValue))
+                break //its own control, no list
             }
         }
     }
@@ -1037,7 +1095,6 @@ final class ExperimentCameraUIView: UIView, CameraGUIDelegate, ResizableViewModu
 }
 
 // MARK: - camera setting values collection cell
-@available(iOS 14.0, *)
 class CameraSettingValueViewCell: UICollectionViewCell {
     
     static let identifier = "CameraSettingValueViewCell"
@@ -1073,8 +1130,14 @@ class CameraSettingValueViewCell: UICollectionViewCell {
     
     private func setupUI(){
         self.addSubview(self.settingValueView)
-        self.settingValueView.frame = CGRect(x: 0, y: 10, width: frame.width, height: ExperimentCameraUIView.controlExtraHeight)
-        
+        setNeedsLayout()
+    }
+
+    //The button is 40 wide and vertically centred: with the 10 pt top margin in the rows, without any in the column
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let height = ExperimentCameraUIView.controlExtraHeight
+        self.settingValueView.frame = CGRect(x: (bounds.width - 40) / 2, y: (bounds.height - height) / 2, width: 40, height: height)
     }
     
     override func prepareForReuse() {
@@ -1084,7 +1147,6 @@ class CameraSettingValueViewCell: UICollectionViewCell {
 }
 
 
-@available(iOS 14.0, *)
 class ZoomSlider : UISlider , ZoomButtonViewDelegate{
     
     let cameraModel: CameraSettingsModel
@@ -1170,7 +1232,6 @@ public struct AlertError {
 }
 
 
-@available(iOS 14.0, *)
 extension ExperimentCameraUIView: VisibilityControllableViewModule {
     var visibilityBuffer: DataBuffer? { descriptor.visibilityBuffer }
 }

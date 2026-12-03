@@ -25,12 +25,14 @@ class SettingBundleHelper {
     enum UserDefaultKeys: String {
         case APP_MODE = "appModeKey"
         case GRAPH_SIZE = "graphSizeKey"
+        case UNIT_SYSTEM = "unitSystem"
     }
     
     static func registerDefaults(){
         var appDefaults = Dictionary<String, Any>()
         appDefaults[UserDefaultKeys.APP_MODE.rawValue] = "1"
         appDefaults[UserDefaultKeys.GRAPH_SIZE.rawValue] = 2
+        appDefaults[UserDefaultKeys.UNIT_SYSTEM.rawValue] = Units.Setting.experiment.rawValue
         UserDefaults.standard.register(defaults: appDefaults)
         UserDefaults.standard.synchronize()
         
@@ -42,42 +44,37 @@ class SettingBundleHelper {
     
     
     static func setAppMode(window: UIWindow?){
-        if #available(iOS 13.0, *) {
-            if(SettingBundleHelper.getAppMode() == Utility.LIGHT_MODE){
-                window?.overrideUserInterfaceStyle = .light
-            } else if(SettingBundleHelper.getAppMode() == Utility.DARK_MODE){
-                window?.overrideUserInterfaceStyle = .dark
-            } else {
-                window?.overrideUserInterfaceStyle = .unspecified
-            }
+        if(SettingBundleHelper.getAppMode() == Utility.LIGHT_MODE){
+            window?.overrideUserInterfaceStyle = .light
+        } else if(SettingBundleHelper.getAppMode() == Utility.DARK_MODE){
+            window?.overrideUserInterfaceStyle = .dark
         } else {
-            // Fallback on earlier versions
+            window?.overrideUserInterfaceStyle = .unspecified
         }
     }
     
     static func setAppModeInView(view: UIView?){
-        if #available(iOS 13.0, *) {
-            if(SettingBundleHelper.getAppMode() == Utility.LIGHT_MODE){
-                view?.overrideUserInterfaceStyle = .light
-            } else if(SettingBundleHelper.getAppMode() == Utility.DARK_MODE){
-                view?.overrideUserInterfaceStyle = .dark
-            } else {
-                view?.overrideUserInterfaceStyle = .unspecified
-            }
+        if(SettingBundleHelper.getAppMode() == Utility.LIGHT_MODE){
+            view?.overrideUserInterfaceStyle = .light
+        } else if(SettingBundleHelper.getAppMode() == Utility.DARK_MODE){
+            view?.overrideUserInterfaceStyle = .dark
         } else {
-            // Fallback on earlier versions
+            view?.overrideUserInterfaceStyle = .unspecified
         }
     }
     
+    //The Unit system setting (docs/file-format/units.md), read whenever an experiment is loaded: the Settings app can
+    //change it while phyphox is suspended
+    static func getUnitSystem() -> Units.Setting {
+        return Units.Setting.from(UserDefaults.standard.string(forKey: UserDefaultKeys.UNIT_SYSTEM.rawValue))
+    }
+
     static func getGraphSize() -> Int{
         return UserDefaults.standard.integer(forKey: SettingBundleHelper.UserDefaultKeys.GRAPH_SIZE.rawValue)
     }
     
     
     static func getTextColorWhenDarkModeNotSupported() -> UIColor{
-        guard #available(iOS 13.0, *) else {
-            return UIColor(white: 0.0, alpha: 1.0)
-        }
         let white = UIColor(white: 1.0, alpha: 1.0)
         let black = UIColor(white: 0.0, alpha: 1.0)
         if(getAppMode() == Utility.LIGHT_MODE){
@@ -94,9 +91,6 @@ class SettingBundleHelper {
     }
     
     static func getLightBackgroundColorWhenDarkModeNotSupported() -> UIColor{
-        guard #available(iOS 13.0, *) else {
-            return kLightBackgroundColorForLight
-        }
         if(SettingBundleHelper.getAppMode() == Utility.LIGHT_MODE){
             return kLightBackgroundColorForLight
         } else if(SettingBundleHelper.getAppMode() == Utility.DARK_MODE){

@@ -12,6 +12,7 @@ class GraphRenderer {
     let gridView: GraphGridView
     let zScaleView: GLGraphView?
     let zGridView: GraphGridView?
+    let statusView = GraphDataStatusView() //Says why the plot area is empty, laid over the plot
     
     private let descriptor: GraphViewDescriptor
     
@@ -46,6 +47,13 @@ class GraphRenderer {
     }
     
     private func setupRenderer() {
+        //The plot announces itself with the graph's label and reports the visible axis ranges as its value
+        //(set on every data update); direct interaction keeps the tools usable under VoiceOver
+        plotView.isAccessibilityElement = true
+        plotView.accessibilityIdentifier = "graph.plot"
+        plotView.accessibilityLabel = descriptor.localizedLabel
+        plotView.accessibilityTraits = [.image, .allowsDirectInteraction]
+
         // Setup GL graph configuration
         plotView.style = descriptor.style
         plotView.historyLength = descriptor.history
@@ -113,6 +121,10 @@ class GraphRenderer {
         if plotView.frame != graphFrame {
             plotView.frame = graphFrame
             plotView.setNeedsLayout()
+        }
+        if statusView.frame != graphFrame {
+            statusView.frame = graphFrame
+            statusView.setNeedsDisplay()
         }
         
         if let zScale = zScaleView, let zGrid = zGridView {

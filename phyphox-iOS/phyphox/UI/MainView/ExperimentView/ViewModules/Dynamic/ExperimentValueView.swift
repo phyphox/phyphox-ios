@@ -15,14 +15,18 @@ final class ExperimentValueView: UIView, DynamicViewModule, ResizingViewModule, 
     
     let descriptor: ValueViewDescriptor
 
-    private let label = UILabel()
-    private let valueLabel = UILabel()
-    private let unitLabel = UILabel()
+    let label = UILabel()
+    let valueLabel = UILabel()
+    let unitLabel = UILabel()
     /** represents which label's text is out of its bound  */
     private var labelOutOfBoundDict = [String: Bool]()
 
     var analysisRunning: Bool = false
     private let displayLink = DisplayLink(refreshRate: 0)
+
+    //The unit currently shown (session state, docs/file-format/units.md): the experiment's own unless the Unit system
+    //setting or the unit dialog switched it; only meaningful while the descriptor's unit is convertible
+    private(set) var displayUnitId: String?
     
 
     var active = false {
@@ -46,7 +50,10 @@ final class ExperimentValueView: UIView, DynamicViewModule, ResizingViewModule, 
         label.text = descriptor.localizedLabel
         label.font = UIFont.preferredFont(forTextStyle: .body)
         label.textColor = descriptor.color.autoLightColor()
-        label.textAlignment = .right
+        //verticalLayout: the label on its own line, following align (left by default); without a label the value takes
+        //the whole row (1.21)
+        label.textAlignment = descriptor.verticalLayout ? descriptor.align.textAlignment : .right
+        label.isHidden = !descriptor.hasLabel
 
         valueLabel.numberOfLines = 0
         valueLabel.lineBreakMode = .byWordWrapping
@@ -60,11 +67,21 @@ final class ExperimentValueView: UIView, DynamicViewModule, ResizingViewModule, 
         unitLabel.textColor = descriptor.color.autoLightColor()
         unitLabel.font = UIFont.preferredFont(forTextStyle: UIFont.TextStyle.headline)
         unitLabel.textAlignment = .left
+        unitLabel.accessibilityIdentifier = "value.unit"
         labelOutOfBoundDict[descriptor.label] = false
 
         addSubview(valueLabel)
         addSubview(unitLabel)
         addSubview(label)
+
+        //The Unit system setting is applied on every load (units.md, "The unit-system setting")
+        displayUnitId = descriptor.unit.id
+        if let id = descriptor.unit.id, descriptor.isConvertible {
+            displayUnitId = Units.forSetting(id, SettingBundleHelper.getUnitSystem())
+            unitLabel.text = displayUnitSymbol
+            //A tap on the value and its unit offers the other units of the quantity
+            addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(unitTapped(_:))))
+        }
 
         registerForUpdatesFromBuffer(descriptor.buffer)
         attachDisplayLink(displayLink)
@@ -81,7 +98,58 @@ final class ExperimentValueView: UIView, DynamicViewModule, ResizingViewModule, 
         wantsUpdate = true
     }
 
-    private func update() {
+    //Conversion of the factored value into the display unit; nil while the experiment's unit is shown
+    private var conversion: UnitConversion? {
+        guard descriptor.isConvertible, let from = descriptor.unit.id, let to = displayUnitId, to != from else { return nil }
+        return UnitConversion(from: from, to: to)
+    }
+
+    //The symbol shown next to the value: the display unit's, or the experiment's
+    var displayUnitSymbol: String {
+        return conversion.map { Units.symbol($0.to) } ?? descriptor.localizedUnit
+    }
+
+    //What the unit dialog does: show the value in another unit of the same quantity
+    func setDisplayUnit(_ id: String) {
+        guard descriptor.isConvertible, Units.sameQuantity(descriptor.unit.id, id) else { return }
+        displayUnitId = id
+        update()
+    }
+
+    @objc private func unitTapped(_ sender: UITapGestureRecognizer) {
+        let point = sender.location(in: self)
+        guard valueLabel.frame.insetBy(dx: -spacing, dy: -spacing).contains(point) || unitLabel.frame.insetBy(dx: -spacing, dy: -spacing).contains(point) else { return }
+        guard let id = descriptor.unit.id else { return }
+        UnitDialog.show(from: hostingViewController, sourceView: unitLabel, experimentUnitId: id, currentUnitId: displayUnitId ?? id) { [weak self] chosen in
+            self?.setDisplayUnit(chosen)
+        }
+    }
+
+    //The number as the element shows it for a buffer value: factor, conversion and the precision rule (units.md,
+    //"Precision"): fixed point only, scientific stays as authored
+    func formatNumber(_ x: Double) -> String {
+        let formatter = NumberFormatter()
+        formatter.numberStyle = descriptor.scientific ? .scientific : .decimal
+        var precision = descriptor.precision
+        var value = x * descriptor.factor
+        if let conversion = conversion {
+            value = conversion.toDisplay(value)
+            if !descriptor.scientific {
+                precision = Units.precision(precision, factor: conversion.scale)
+            }
+        }
+        formatter.maximumFractionDigits = precision
+        formatter.minimumFractionDigits = precision
+        formatter.minimumIntegerDigits = 1
+        return formatter.string(from: NSNumber(value: value)) ?? "-"
+    }
+
+    //The text of the element, number and unit, as the user reads it (for the tests)
+    var displayedText: String {
+        return ((valueLabel.text ?? "") + (unitLabel.text ?? "")).trimmingCharacters(in: .whitespaces)
+    }
+
+    func update() {
         if let last = descriptor.buffer.last, !last.isNaN {
             var mapped = false
 
@@ -102,26 +170,23 @@ final class ExperimentValueView: UIView, DynamicViewModule, ResizingViewModule, 
                     unitLabel.text = descriptor.localizedNegativeUnit
                     
                 } else {
-                    unitLabel.text = descriptor.localizedUnit
+                    unitLabel.text = displayUnitSymbol
                 }
                
-                let formatter = NumberFormatter()
-                formatter.numberStyle = descriptor.scientific ? .scientific : .decimal
-                formatter.maximumFractionDigits = descriptor.precision
-                formatter.minimumFractionDigits = descriptor.precision
-                formatter.minimumIntegerDigits = 1
-
-                let number = NSNumber(value: last * descriptor.factor)
-            
-                if let format = descriptor.valueFormat {
+                if let format = descriptor.valueFormat, format != .FLOAT {
+                    let formatter = NumberFormatter()
+                    formatter.numberStyle = descriptor.scientific ? .scientific : .decimal
+                    formatter.maximumFractionDigits = descriptor.precision
+                    formatter.minimumFractionDigits = descriptor.precision
+                    formatter.minimumIntegerDigits = 1
                     if(format == .ASCII_){
                         valueLabel.text = convertDecimalToAscii(decimals: descriptor.buffer.toArray())
                     } else {
-                        valueLabel.text = formatGeoCoordinates(coordinate: Double(number), outputFormat: format, formatter: formatter)
+                        valueLabel.text = formatGeoCoordinates(coordinate: last * descriptor.factor, outputFormat: format, formatter: formatter)
                     }
                     
                 } else {
-                    valueLabel.text = (formatter.string(from: number) ?? "-") + " "
+                    valueLabel.text = formatNumber(last) + " "
                 }
                 
             }
@@ -179,12 +244,33 @@ final class ExperimentValueView: UIView, DynamicViewModule, ResizingViewModule, 
         return asciiString
     }
     
-    func calculateFrames(width: CGFloat) -> (labelFrame: CGRect, valueFrame: CGRect, unitFrame: CGRect) {
+    func calculateFrames(width: CGFloat) -> (labelFrame: CGRect, valueFrame: CGRect, unitFrame: CGRect, height: CGFloat) {
         let unrestrictedBounds = CGSize(width: width, height: CGFLOAT_MAX)
         let labelIdeal = label.sizeThatFits(unrestrictedBounds).width
         let valueIdeal = valueLabel.sizeThatFits(unrestrictedBounds).width
         let unitWidth = unitLabel.sizeThatFits(unrestrictedBounds).width
         let valueUnitIdeal = valueIdeal + unitWidth
+
+        if !descriptor.hasLabel || descriptor.verticalLayout {
+            //The value and its unit take the whole row; with verticalLayout the label sits on its own line above it
+            let rowWidth = max(width - 2*spacing, 0)
+            let labelHeight = descriptor.hasLabel ? label.sizeThatFits(CGSize(width: rowWidth, height: CGFLOAT_MAX)).height : 0
+            let valueWidth = min(valueIdeal, max(rowWidth - unitWidth, 0))
+            let valueHeight = valueLabel.sizeThatFits(CGSize(width: valueWidth, height: CGFLOAT_MAX)).height
+            let unitHeight = unitLabel.sizeThatFits(CGSize(width: unitWidth, height: CGFLOAT_MAX)).height
+            let rowHeight = max(valueHeight, unitHeight)
+            //The value with its unit is not stretched, so align positions it in the row
+            let offset: CGFloat
+            switch descriptor.align {
+            case .left: offset = 0
+            case .center: offset = max(rowWidth - valueWidth - unitWidth, 0) / 2.0
+            case .right: offset = max(rowWidth - valueWidth - unitWidth, 0)
+            }
+            let labelFrame = CGRect(x: spacing, y: 0, width: rowWidth, height: labelHeight)
+            let valueFrame = CGRect(x: spacing + offset, y: labelHeight, width: valueWidth, height: rowHeight)
+            let unitFrame = CGRect(x: spacing + offset + valueWidth, y: labelHeight, width: unitWidth, height: rowHeight)
+            return (labelFrame, valueFrame, unitFrame, labelHeight + rowHeight)
+        }
         
         let defaultWidth = (width - 3*spacing)/2.0
         var labelWidth = defaultWidth
@@ -209,27 +295,26 @@ final class ExperimentValueView: UIView, DynamicViewModule, ResizingViewModule, 
         let valueFrame = CGRect(x: 2*spacing + labelWidth, y: 0, width: valueWidth, height: height)
         let unitFrame = CGRect(x: 2*spacing + labelWidth + valueWidth, y: 0, width: unitWidth, height: height)
         
-        return (labelFrame, valueFrame, unitFrame)
+        return (labelFrame, valueFrame, unitFrame, height)
         
     }
     
     override func sizeThatFits(_ size: CGSize) -> CGSize {
-        return CGSize(width: size.width, height: calculateFrames(width: size.width).valueFrame.height)
+        return CGSize(width: size.width, height: calculateFrames(width: size.width).height)
     }
     
     override func layoutSubviews() {
         super.layoutSubviews()
-        (label.frame, valueLabel.frame, unitLabel.frame) = calculateFrames(width: self.bounds.size.width)
+        let frames = calculateFrames(width: self.bounds.size.width)
+        (label.frame, valueLabel.frame, unitLabel.frame) = (frames.labelFrame, frames.valueFrame, frames.unitFrame)
     }
     
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection)
-        if #available(iOS 13.0, *) {
-            if self.traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) {
-                label.textColor = descriptor.color.autoLightColor()
-                valueLabel.textColor = descriptor.color.autoLightColor()
-                unitLabel.textColor = descriptor.color.autoLightColor()
-            }
+        if self.traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) {
+            label.textColor = descriptor.color.autoLightColor()
+            valueLabel.textColor = descriptor.color.autoLightColor()
+            unitLabel.textColor = descriptor.color.autoLightColor()
         }
     }
 }

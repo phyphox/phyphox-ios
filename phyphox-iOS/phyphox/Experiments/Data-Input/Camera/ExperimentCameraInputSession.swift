@@ -12,13 +12,11 @@ protocol CameraGUIDelegate {
     func updateResolution(resolution: CGSize)
 }
 
-@available(iOS 14.0, *)
 protocol CameraModelOwner {
     var cameraModel: CameraModel? { get }
     func updateResolution(_ resolution: CGSize)
 }
 
-@available(iOS 14.0, *)
 class ExperimentCameraInputSession: NSObject, CameraModelOwner {
     var initx1: Float = 0.0
     var initx2: Float = 0.0
@@ -56,10 +54,14 @@ class ExperimentCameraInputSession: NSObject, CameraModelOwner {
         
         cameraModel?.autoExposureEnabled = autoExposure
         cameraModel?.locked = locked
+        cameraModel?.cameraSettingsModel.applyFileWhiteBalance(locked: locked)
         cameraModel?.aeStrategy = aeStrategy
         cameraModel?.aeFPSTarget = aeFPSTarget
         cameraModel?.feature = feature
-        
+
+        //Only now: configureSession runs on the session queue and finds the camera through cameraModel
+        cameraModel?.configure()
+
         sessionInitialized = true
     }
     

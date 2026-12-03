@@ -8,6 +8,57 @@
 
 import Foundation
 
+//A minimal JSON writer for the view layout: keeps the key order of the Android implementation (so the two served pages
+//read alike) and escapes "<", so a string can never end the script block the layout is inlined in
+enum WebJSON {
+    //An ordered object; its own type rather than an array of pairs, because an empty array casts to any element type
+    struct Object: ExpressibleByArrayLiteral {
+        var pairs: [(String, Any?)]
+
+        init(arrayLiteral elements: (String, Any?)...) {
+            pairs = elements
+        }
+
+        mutating func append(_ pair: (String, Any?)) {
+            pairs.append(pair)
+        }
+    }
+
+    static func string(_ s: String) -> String {
+        var out = "\""
+        for scalar in s.unicodeScalars {
+            switch scalar {
+            case "\"": out += "\\\""
+            case "\\": out += "\\\\"
+            case "\n": out += "\\n"
+            case "\r": out += "\\r"
+            case "\t": out += "\\t"
+            case "<": out += "\\u003c"
+            default:
+                if scalar.value < 0x20 {
+                    out += String(format: "\\u%04x", scalar.value)
+                } else {
+                    out.unicodeScalars.append(scalar)
+                }
+            }
+        }
+        return out + "\""
+    }
+
+    static func encode(_ value: Any?) -> String {
+        switch value {
+        case nil: return "null"
+        case let s as String: return string(s)
+        case let b as Bool: return b ? "true" : "false"
+        case let i as Int: return String(i)
+        case let d as Double: return d.isFinite ? String(d) : "null"
+        case let o as Object: return "{" + o.pairs.map { string($0.0) + ":" + encode($0.1) }.joined(separator: ",") + "}"
+        case let a as [Any?]: return "[" + a.map(encode).joined(separator: ",") + "]"
+        default: return "null"
+        }
+    }
+}
+
 final class WebServerUtilities {
     class func genPlaceHolderImage() -> UIImage {
         let s = CGSize(width: 30, height: 30)
@@ -65,6 +116,12 @@ final class WebServerUtilities {
         raw.replaceOccurrences(of: "<!-- [[switchColumns3Translation]] -->", with: localize("switchColumns3"), options: [], range: NSMakeRange(0, raw.length))
         raw.replaceOccurrences(of: "<!-- [[toggleBrightModeTranslation]] -->", with: localize("toggleBrightMode"), options: [], range: NSMakeRange(0, raw.length))
         raw.replaceOccurrences(of: "<!-- [[fontSizeTranslation]] -->", with: localize("fontSize"), options: [], range: NSMakeRange(0, raw.length))
+        //The placeholder sits on a line of its own inside the script block, so the assignment replaces it in place
+        raw.replaceOccurrences(of: "<!-- [[graphStrings]] -->", with: "graphStrings = Object.assign(graphStrings, \(graphStringsJSON()));", options: [], range: NSMakeRange(0, raw.length))
+        //The Unit system setting and the translated unit symbols, so the browser converts and shows the units as the app
+        //does (docs/file-format/units.md, webinterface readme.md "Units")
+        raw.replaceOccurrences(of: "<!-- [[unitSystem]] -->", with: "var unitSystem = \(WebJSON.string(SettingBundleHelper.getUnitSystem().rawValue));", options: [], range: NSMakeRange(0, raw.length))
+        raw.replaceOccurrences(of: "<!-- [[unitStrings]] -->", with: "unitStrings = \(unitStringsJSON());", options: [], range: NSMakeRange(0, raw.length))
         
         var viewLayout = "var views = ["
         var viewOptions = ""
@@ -84,99 +141,143 @@ final class WebServerUtilities {
                 
                 viewOptions += "<li>\(v.localizedLabel)</li>"
                 
-                var ffirst = true
-                
-                for element in v.views {
-                    htmlId2ViewElement.append(element)
-                    
-                    if !ffirst {
-                        viewLayout += ", "
+                //Nested: a view group is {type, elements: [...]} without index or html, its leaves keep the global
+                //index in document order (phyphox-webinterface readme.md, "The view layout")
+                func emit(_ element: ViewDescriptor, weight: CGFloat?) -> String {
+                    var json = ""
+                    if let group = element as? GroupViewDescriptor {
+                        let type: String
+                        var extra = ""
+                        //spacing is always there on vertical, horizontal and grid, like on Android (RemoteServer.appendElement)
+                        if let vertical = group as? VerticalViewDescriptor {
+                            type = "vertical"
+                            extra += ",\"spacing\":\(WebJSON.encode(Double(vertical.spacing)))"
+                        } else if let horizontal = group as? HorizontalViewDescriptor {
+                            type = "horizontal"
+                            extra += ",\"spacing\":\(WebJSON.encode(Double(horizontal.spacing)))"
+                        } else if let grid = group as? GridViewDescriptor {
+                            type = "grid"
+                            extra += ",\"spacing\":\(WebJSON.encode(Double(grid.spacing))),\"maxWidth\":\(WebJSON.encode(Double(grid.maxWidth))),\"maxWidthUnit\":\"\(grid.maxWidthUnit.rawValue)\",\"fillLastRow\":\(grid.fillLastRow)"
+                        } else if group is StackViewDescriptor {
+                            type = "stack"
+                        } else if let transform = group as? TransformViewDescriptor {
+                            type = "transform"
+                            let inputs: [WebJSON.Object] = transform.inputs.map { input in
+                                [("as", input.property.rawValue), ("buffer", input.buffer?.name), ("value", input.value),
+                                 ("min", input.min), ("max", input.max), ("mapMin", input.mapMin), ("mapMax", input.mapMax), ("clamp", input.clamp)]
+                            }
+                            extra += ",\"originX\":\(WebJSON.encode(Double(transform.originX))),\"originY\":\(WebJSON.encode(Double(transform.originY))),\"transformInputs\":\(WebJSON.encode(inputs))"
+                        } else {
+                            return ""
+                        }
+                        json += "{\"type\":\"\(type)\""
+                        if let weight = weight {
+                            json += ",\"weight\":\(WebJSON.encode(Double(weight)))"
+                        }
+                        json += extra
+                        if let visibilityBuffer = group.visibilityBuffer {
+                            json += ",\"visibilityInput\":\(WebJSON.string(visibilityBuffer.name))"
+                        }
+                        //weight on every direct child of a horizontal, leaves and groups alike; absent elsewhere
+                        let weights = (group as? HorizontalViewDescriptor)?.weights
+                        let children = group.children.enumerated().map { (index, child) -> String in
+                            let weight: CGFloat? = weights.map { index < $0.count ? $0[index] : 1 }
+                            return emit(child, weight: weight)
+                        }
+                        json += ",\"elements\":[" + children.joined(separator: ", ") + "]}"
+                        return json
                     }
-                    ffirst = false
-                    
+
+                    htmlId2ViewElement.append(element)
+
                     let escapedLabel = element.localizedLabel.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
                     let escapedHTML = element.generateViewHTMLWithID(idx).replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
-                    
-                    viewLayout += "{\"label\": \"\(escapedLabel)\", \"index\": \(idx), \"html\": \"\(escapedHTML)\",\"dataCompleteFunction\": \(element.generateDataCompleteHTMLWithID(idx))"
+
+                    json += "{\"label\": \"\(escapedLabel)\", \"index\": \(idx), \"html\": \"\(escapedHTML)\",\"dataCompleteFunction\": \(element.generateDataCompleteHTMLWithID(idx))"
+
+                    if let weight = weight {
+                        json += ",\"weight\":\(WebJSON.encode(Double(weight)))"
+                    }
 
                     if let visibilityBuffer = element.visibilityBuffer {
                         let escapedName = visibilityBuffer.name.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
-                        viewLayout += ",\"visibilityInput\": \"\(escapedName)\""
+                        json += ",\"visibilityInput\": \"\(escapedName)\""
                     }
 
 
                     if let graph = element as? GraphViewDescriptor {
-                        var dataInput = ""
-                        let updateMode: String
-                        if graph.style[0] == .map {
-                            dataInput += "\"" +  graph.yInputBuffers[0].name.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") + "\","
-                            dataInput += "\"" + (graph.xInputBuffers[0]?.name.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") ?? "") + "\","
-                            dataInput += "\"" + (graph.zInputBuffers[0]?.name.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") ?? "") + "\""
-                            updateMode = "partialXYZ"
-                        } else {
-                            for i in 0..<graph.yInputBuffers.count {
-                                if (dataInput != "") {
-                                    dataInput += ","
-                                }
-                                dataInput += "\"" +  graph.yInputBuffers[i].name.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") + "\""
-                                dataInput += ","
-                                let xName = i < graph.xInputBuffers.count ? graph.xInputBuffers[i]?.name.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") ?? nil : nil
-                                dataInput += xName != nil ? "\"" + xName! + "\"" : "null"
-                            }
-                            updateMode = "partial"
-                        }
-                        viewLayout += ", \"updateMode\": \"\(graph.partialUpdate ? updateMode : "full")\", \"dataInput\": [\(dataInput)], \"dataInputFunction\":\n\(graph.setDataHTMLWithID(idx))\n"
+                        //The interface builds the graph, its html and its data functions from the "graph" object; dataInput and
+                        //updateMode still drive the polling (phyphox-webinterface readme.md, "How the apps embed the interface")
+                        let dataInput = graph.webDataInputs.map { WebJSON.encode($0?.name) }.joined(separator: ",")
+                        json += ", \"updateMode\": \"\(graph.webUpdateMode)\", \"dataInput\": [\(dataInput)], \"graph\":\(graph.webGraphConfig())"
                     }
                     else if element is InfoViewDescriptor {
-                        viewLayout += ", \"updateMode\": \"none\""
+                        json += ", \"updateMode\": \"none\""
                     }
                     else if element is SeparatorViewDescriptor {
-                        viewLayout += ", \"updateMode\": \"none\""
+                        json += ", \"updateMode\": \"none\""
                     }
                     else if let value = element as? ValueViewDescriptor {
-                        viewLayout += ", \"updateMode\": \"\(value.updateMode())\", \"dataInput\":[\"\(value.buffer.name)\"], \"dataInputFunction\":\n\(value.setDataHTMLWithID(idx))\n"
+                        //The "value" object lets the interface render (and convert) the element itself; the generated
+                        //function stays for an interface without it
+                        json += ", \"updateMode\": \"\(value.updateMode())\", \"dataInput\":[\"\(value.buffer.name)\"], \"dataInputFunction\":\n\(value.setDataHTMLWithID(idx))\n, \"value\":\(value.webValueConfig())"
                     }
                     else if let edit = element as? EditViewDescriptor {
-                        viewLayout += ", \"updateMode\": \"input\", \"dataInput\":[\"\(edit.buffer.name)\"], \"dataInputFunction\":\n\(edit.setDataHTMLWithID(idx))\n"
+                        json += ", \"updateMode\": \"input\", \"dataInput\":[\"\(edit.buffer.name)\"], \"dataInputFunction\":\n\(edit.setDataHTMLWithID(idx))\n, \"edit\":\(edit.webEditConfig())"
                     }
                     else if let button = element as? ButtonViewDescriptor {
-                        viewLayout += ", \"updateMode\": \"single\", \"dataInput\": [\"\(button.buffer?.name ?? "")\"], \"dataInputFunction\":\n\(button.setDataHTMLWithID(idx))\n "
+                        json += ", \"updateMode\": \"single\", \"dataInput\": [\"\(button.buffer?.name ?? "")\"], \"dataInputFunction\":\n\(button.setDataHTMLWithID(idx))\n "
                     }
                     else if let toggle = element as? SwitchViewDescriptor {
-                        viewLayout += ", \"updateMode\": \"single\", \"dataInput\": [\"\(toggle.buffer.name)\"], \"dataInputFunction\":\n\(toggle.setDataHTMLWithID(idx))\n "
+                        json += ", \"updateMode\": \"single\", \"dataInput\": [\"\(toggle.buffer.name)\"], \"dataInputFunction\":\n\(toggle.setDataHTMLWithID(idx))\n "
                     }
                     else if let dropdown = element as? DropdownViewDescriptor {
-                        viewLayout += ", \"updateMode\": \"single\", \"dataInput\": [\"\(dropdown.buffer.name)\"], \"dataInputFunction\":\n\(dropdown.setDataHTMLWithID(idx))\n "
+                        json += ", \"updateMode\": \"single\", \"dataInput\": [\"\(dropdown.buffer.name)\"], \"dataInputFunction\":\n\(dropdown.setDataHTMLWithID(idx))\n "
                     } else if let slider = element as? SliderViewDescriptor {
-                        
+
                         var bufferName = ""
-                        
+
                         if(slider.type == SliderType.Normal){
                             bufferName = "\"" + (slider.outputBuffers[.Empty]?.name ?? "") + "\""
                         } else {
                             bufferName = "\"" + (slider.outputBuffers[.LowerValue]?.name ?? " ").replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") + "\","
                             bufferName += "\"" + (slider.outputBuffers[.UpperValue]?.name ?? " ").replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") + "\""
                         }
-                        
-                        viewLayout += ", \"updateMode\": \"single\", \"dataInput\": [\(bufferName)], \"dataInputFunction\":\n\(slider.setDataHTMLWithID(idx))\n "
+
+                        json += ", \"updateMode\": \"single\", \"dataInput\": [\(bufferName)], \"dataInputFunction\":\n\(slider.setDataHTMLWithID(idx))\n "
                     }
                     else if element is ImageViewDescriptor {
-                        viewLayout += ", \"updateMode\": \"none\""
+                        json += ", \"updateMode\": \"none\""
                     }
-                    
-                    viewLayout += "}"
-                    
+                    //The drawing elements are drawn by the interface from their configuration (readme.md, "Drawing elements")
+                    else if let geometry = element as? GeometryViewDescriptor {
+                        json += ", \"updateMode\": \"none\", \"geometry\":\(geometry.webGeometryConfig())"
+                    }
+                    else if let scale = element as? ScaleViewDescriptor {
+                        //The bound containers are polled like a single value, so the page can re-range the tics
+                        let inputs = scale.webDataInputs
+                        json += ", \"updateMode\": \"\(inputs.isEmpty ? "none" : "single")\""
+                        if !inputs.isEmpty {
+                            json += ", \"dataInput\": [\(inputs.map { WebJSON.string($0.name) }.joined(separator: ","))]"
+                        }
+                        json += ", \"scale\":\(scale.webScaleConfig())"
+                    }
+
+                    json += "}"
+
                     idx += 1
+                    return json
                 }
-                
+
+                viewLayout += v.views.map { emit($0, weight: nil) }.joined(separator: ", ")
+
                 viewLayout += "]}"
             }
         }
         
         viewLayout += "];\n"
 
-        //The clear dialog of the web interface offers these groups for selection; without any,
-        //it falls back to the plain clear-all dialog.
+        //The web interface's clear dialog offers these groups; without any it falls back to the plain clear-all dialog
         let escapedClearGroups = experiment.clearGroups.map {
             "\"" + $0.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") + "\""
         }
@@ -205,6 +306,58 @@ final class WebServerUtilities {
         return (raw as String, htmlId2ViewElement)
     }
     
+    //The translated strings of the interface's graph tools, keyed as index.html expects them (it has English defaults for all)
+    private class func graphStringsJSON() -> String {
+        let strings: WebJSON.Object = [
+            ("panAndZoom", localize("graph_tools_pan_and_zoom")),
+            ("pick", localize("graph_tools_pick")),
+            ("resetZoom", localize("graph_tools_reset")),
+            ("follow", localize("graph_tools_follow")),
+            ("logX", localize("graph_tools_log_x")),
+            ("logY", localize("graph_tools_log_y")),
+            ("systemTime", localize("graph_tools_system_time")),
+            ("point", localize("graph_point_label")),
+            ("difference", localize("graph_difference_label")),
+            ("slope", localize("graph_slope_label")),
+            ("noData", localize("graph_no_data")),
+            ("noValidData", localize("graph_no_valid_data")),
+            ("noDataInRange", localize("graph_no_data_in_range")),
+            ("ok", localize("ok")),
+            ("cancel", localize("cancel")),
+            ("invalidValue", localize("invalidValue")),
+            ("zoomHint", localize("remoteGraphZoomHint")),
+            ("colorMapWarning", localize("remoteColorMapWarning")),
+            ("unit", localize("unit_dialog_title")),
+            ("unitExperimentDefault", localize("unit_dialog_experiment_default")),
+            ("metric", localize("settingsUnitSystemMetric")),
+            ("imperial", localize("settingsUnitSystemImperial")),
+            ("other", localize("unit_dialog_other")),
+            //"Keep this view?" when a zoomed maximized graph is left; the interface accepts the Swift placeholders as they are
+            ("applyZoomQuestionTitle", localize("applyZoomQuestionTitle")),
+            ("applyZoomQuestion", localize("applyZoomQuestion")),
+            ("applyZoomRange", localize("applyZoomRange")),
+            ("applyZoomActionReset", localize("applyZoomActionReset")),
+            ("applyZoomActionKeep", localize("applyZoomActionKeep")),
+            ("applyZoomActionFollow", localize("applyZoomActionFollow")),
+            ("applyZoomMoreOptions", localize("applyZoomMoreOptions")),
+            ("applyZoomAlsoApply", localize("applyZoomAlsoApply")),
+            ("applyZoomTargetThis", localize("applyZoomTargetThis")),
+            ("applyZoomTargetSameData", localize("applyZoomTargetSameData")),
+            ("applyZoomTargetSameUnit", localize("applyZoomTargetSameUnit")),
+            ("applyZoomTargetSameAxis", localize("applyZoomTargetSameAxis"))
+        ]
+        return WebJSON.encode(strings)
+    }
+
+    //The translated unit symbols, {id: symbol}, so the browser shows the same designations as the app
+    private class func unitStringsJSON() -> String {
+        var strings: WebJSON.Object = []
+        for unit in Units.all {
+            strings.append((unit.id, Units.symbol(unit.id)))
+        }
+        return WebJSON.encode(strings)
+    }
+
     class func mapFormatString(_ str: String) -> ExportFileFormat? {
         guard let index = Int(str), exportTypes.indices.contains(index) else {
             return nil

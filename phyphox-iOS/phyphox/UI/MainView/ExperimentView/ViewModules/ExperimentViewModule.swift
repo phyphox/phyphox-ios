@@ -56,9 +56,18 @@ protocol ResizableViewModule : AnyObject {
     
     func switchResizableState(_ newState: ResizableViewModuleState)
     func resizableStateChanged(_ newState: ResizableViewModuleState)
+
+    //A way back (a tab change, the "‹" bar button) asks the maximized module to leave; completion runs once it is gone.
+    //A zoomed graph asks "Keep this view?" first and never calls it on Cancel.
+    func leaveExclusive(completion: @escaping () -> Void)
 }
 
 extension ResizableViewModule {
+    func leaveExclusive(completion: @escaping () -> Void) {
+        layoutDelegate?.restoreLayout()
+        completion()
+    }
+
     func switchResizableState(_ newState: ResizableViewModuleState) {
         switch newState {
         case .exclusive:
@@ -76,8 +85,10 @@ extension ResizableViewModule {
     }
 }
 
+//targetX/targetY name the buffer for sameVariable; unitX/unitY carry the sending graph's logical units for sameUnit,
+//where a reference matches every axis of the same quantity and text matches by equal text (units.md, "Linked zoom")
 protocol ApplyZoomDelegate {
-    func applyZoom(modeX: ApplyZoomAction, applyToX: ApplyZoomTarget, targetX: String?, modeY: ApplyZoomAction, applyToY: ApplyZoomTarget, targetY: String?, zoomMin: GraphPoint2D<Double>, zoomMax: GraphPoint2D<Double>, systemTime: Bool)
+    func applyZoom(modeX: ApplyZoomAction, applyToX: ApplyZoomTarget, targetX: String?, unitX: Unit?, modeY: ApplyZoomAction, applyToY: ApplyZoomTarget, targetY: String?, unitY: Unit?, zoomMin: GraphPoint2D<Double>, zoomMax: GraphPoint2D<Double>, systemTime: Bool)
 }
 
 protocol ZoomableViewModule : AnyObject, ApplyZoomDelegate {
@@ -104,14 +115,7 @@ final class DisplayLink {
     weak var listener: DisplayLinkListener?
 
     init(refreshRate: Int) {
-        if #available(iOS 10.0, *) {
-            displayLink.preferredFramesPerSecond = refreshRate
-        }
-        else {
-            if refreshRate >= 1 {
-                displayLink.frameInterval = 60 / refreshRate
-            }
-        }
+        displayLink.preferredFramesPerSecond = refreshRate
 
         displayLink.isPaused = true
         displayLink.add(to: .main, forMode: RunLoop.Mode.common)

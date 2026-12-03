@@ -39,8 +39,24 @@ final class ExperimentGraphView: UIView, DynamicViewModule, ResizableViewModule,
     }
     var analysisRunning: Bool = false
 
-    //Data picker state: values written so far, aligned with descriptor.pickOutputs slots.
+    //Inside a stack (file format 1.21): no tap-to-maximize and no expand icon; the stack itself takes no touches
+    var isStatic = false {
+        didSet {
+            layoutManager.isStatic = isStatic
+            tapGesture?.isEnabled = !isStatic
+        }
+    }
+    private var tapGesture: UITapGestureRecognizer? = nil
+
+    //A tab change or "‹" waiting for this graph to leave exclusive mode (leaveExclusive); dropped on Cancel
+    private var pendingLeaveCompletion: (() -> Void)? = nil
+
+    //Data picker values written so far, aligned with descriptor.pickOutputs slots
     private var pickData: [Double?]
+
+    //The units shown per axis, x, y, z (session state, docs/file-format/units.md): the experiment's own unless the Unit
+    //system setting or the unit dialog switched them; nil for a text unit
+    private(set) var displayUnitIds: [String?] = [nil, nil, nil]
     var hasPickOutputs: Bool {
         return descriptor.pickOutputs.contains(where: { $0 != nil })
     }
@@ -53,8 +69,6 @@ final class ExperimentGraphView: UIView, DynamicViewModule, ResizableViewModule,
         }
     }
 
-    var logX, logY, logZ: Bool
-    
     var isViewVisible: Bool = true
     
     // MARK: - Initialization
@@ -63,20 +77,17 @@ final class ExperimentGraphView: UIView, DynamicViewModule, ResizableViewModule,
         self.timeReference = descriptor.timeReference
         self.systemTime = descriptor.systemTime
         
-        self.logX = descriptor.logX
-        self.logY = descriptor.logY
-        self.logZ = descriptor.logZ
-
         self.pickData = [Double?](repeating: nil, count: descriptor.pickOutputs.count)
 
         // Initialize components
         self.graphRenderer = GraphRenderer(descriptor: descriptor)
-        self.zoomManager = GraphZoomManager(descriptor: descriptor)
+        //The data manager owns the log-scale state (the menu can toggle it); zoom and markers read it from there
+        self.dataManager = GraphDataManager(descriptor: descriptor, timeReference: timeReference)
+        self.zoomManager = GraphZoomManager(descriptor: descriptor, dataManager: dataManager)
         self.gestureHandler = GraphGestureHandler()
-        self.markerSystem = GraphMarkerSystem(descriptor: descriptor, timeReference: timeReference, graphRenderer: graphRenderer)
+        self.markerSystem = GraphMarkerSystem(descriptor: descriptor, timeReference: timeReference, graphRenderer: graphRenderer, dataManager: dataManager)
         self.toolbarManager = GraphToolbarManager()
         self.layoutManager = GraphLayoutManager(descriptor: descriptor, gridView: graphRenderer.gridView, zGridView: graphRenderer.zGridView)
-        self.dataManager = GraphDataManager(descriptor: descriptor, timeReference: timeReference)
 
         super.init(frame: .zero)
 
@@ -88,6 +99,62 @@ final class ExperimentGraphView: UIView, DynamicViewModule, ResizableViewModule,
         setupGestures()
         registerForBufferUpdates()
         attachDisplayLink(displayLink)
+
+        //The Unit system setting is applied on every load (units.md, "The unit-system setting")
+        let setting = SettingBundleHelper.getUnitSystem()
+        for axis in 0..<3 {
+            displayUnitIds[axis] = descriptor.unitId(axis: axis)
+            if let id = descriptor.unitId(axis: axis), isAxisConvertible(axis) {
+                displayUnitIds[axis] = Units.forSetting(id, setting)
+            }
+        }
+        applyDisplayUnits()
+    }
+
+    // MARK: - Display units
+
+    //A referenced unit with a quantity, unless the axis shows a clock (units.md, "Elements that are not converted")
+    func isAxisConvertible(_ axis: Int) -> Bool {
+        guard Units.isConvertible(descriptor.unitId(axis: axis)) else { return false }
+        let timeAxis = axis == 0 ? descriptor.timeOnX : (axis == 1 && descriptor.timeOnY)
+        return !(timeAxis && systemTime)
+    }
+
+    //The conversion and symbol per axis as currently shown
+    var displayUnits: GraphDisplayUnits {
+        var units = GraphDisplayUnits(descriptor: descriptor)
+        for axis in 0..<3 {
+            guard isAxisConvertible(axis), let from = descriptor.unitId(axis: axis), let to = displayUnitIds[axis], to != from else { continue }
+            units.conversions[axis] = UnitConversion(from: from, to: to)
+            units.symbols[axis] = Units.symbol(to)
+        }
+        return units
+    }
+
+    //What the unit dialog does for an axis: show it in another unit of the same quantity
+    func setDisplayUnit(axis: Int, id: String) {
+        guard Units.isConvertible(descriptor.unitId(axis: axis)), Units.sameQuantity(descriptor.unitId(axis: axis), id) else { return }
+        displayUnitIds[axis] = id
+        applyDisplayUnits()
+    }
+
+    //Tics, titles and read-outs follow the display units; the data and the ranges stay in the experiment's
+    private func applyDisplayUnits() {
+        let units = displayUnits
+        dataManager.setDisplayUnits(units)
+        markerSystem.displayUnits = units
+        layoutManager.updateAxisLabels(systemTime: systemTime, units: units)
+        setNeedsLayout()
+        dataManager.setNeedsUpdate()
+        markerSystem.refreshMarkers()
+    }
+
+    //A tap on an axis title in exclusive mode: the unit dialog for that axis (units.md, "Switching a unit by hand")
+    func showUnitDialog(axis: Int) {
+        guard isAxisConvertible(axis), let id = descriptor.unitId(axis: axis) else { return }
+        UnitDialog.show(from: hostingViewController, sourceView: layoutManager.axisLabelView(axis), experimentUnitId: id, currentUnitId: displayUnitIds[axis] ?? id) { [weak self] chosen in
+            self?.setDisplayUnit(axis: axis, id: chosen)
+        }
     }
     
     @available(*, unavailable)
@@ -100,6 +167,8 @@ final class ExperimentGraphView: UIView, DynamicViewModule, ResizableViewModule,
         dataManager.delegate = self
         gestureHandler.delegate = self
         zoomManager.delegate = self
+        //A followX graph follows from the first frame on, not only after the first zoom gesture (as on Android)
+        zoomManager.notifyDataManager(dataManager)
         markerSystem.delegate = self
         toolbarManager.delegate = self
         graphRenderer.gridView.delegate = self
@@ -110,7 +179,9 @@ final class ExperimentGraphView: UIView, DynamicViewModule, ResizableViewModule,
         gestureHandler.setupGestures(on: layoutManager.graphArea, plotView: graphRenderer.plotView)
         
         let tapGesture = UITapGestureRecognizer(target: self, action: #selector(handleTapp(_:)))
+        tapGesture.isEnabled = !isStatic
         layoutManager.graphArea.addGestureRecognizer(tapGesture)
+        self.tapGesture = tapGesture
         
         NotificationCenter.default.addObserver(
             self,
@@ -151,7 +222,7 @@ final class ExperimentGraphView: UIView, DynamicViewModule, ResizableViewModule,
 
         var buttons: [(slot: Int, title: String)] = []
         for (slot, output) in descriptor.pickOutputs.enumerated() {
-            //Only the plain slots get a button; the cal slot after them is handled through a value prompt.
+            //Only the plain slots get a button; the cal slot after them is set through a value prompt
             guard let output = output, slot % 2 == 0 else { continue }
             buttons.append((slot: slot, title: descriptor.translation?.localizeString(output.label) ?? output.label))
         }
@@ -201,14 +272,11 @@ final class ExperimentGraphView: UIView, DynamicViewModule, ResizableViewModule,
     private func writePick(slot: Int, value: Double) {
         pickData[slot] = value
         descriptor.pickOutputs[slot]?.buffer.replaceValues([value])
-        //Like any user input (and like on Android), a pick triggers an analysis run even while
-        //the experiment is paused, so dependent views like a calibrated graph update immediately
+        //Like any user input (and on Android), a pick triggers an analysis run even while paused
         descriptor.pickOutputs[slot]?.buffer.triggerUserInput()
     }
 
-    //The pick buffers can change externally, for example through the analysis or when the data
-    //is cleared, so their current state is re-read on every graph update, like on Android. An
-    //empty buffer or NaN removes the corresponding annotation.
+    //Re-read every update (as on Android): analysis or a clear may change pick buffers; empty or NaN removes the annotation
     func syncPickDataFromBuffers() {
         guard hasPickOutputs else { return }
         var changed = false
@@ -239,7 +307,7 @@ final class ExperimentGraphView: UIView, DynamicViewModule, ResizableViewModule,
             }
 
             let vertical = axis == 0
-            let logAxis = vertical ? descriptor.logX : descriptor.logY
+            let logAxis = vertical ? dataManager.logX : dataManager.logY
             annotations.append(GraphMarkerSystem.PickAnnotation(vertical: vertical, plotValue: logAxis ? log(value) : value, label: label))
         }
         markerSystem.setPickAnnotations(annotations)
@@ -269,29 +337,106 @@ final class ExperimentGraphView: UIView, DynamicViewModule, ResizableViewModule,
     
     // MARK: - Event Handlers
     @objc  func handleTapp(_ sender: UITapGestureRecognizer) {
+        guard !isStatic else { return }
         if resizableState == .normal {
             layoutDelegate?.presentExclusiveLayout(self)
+        } else if let axis = layoutManager.axisLabel(at: sender.location(in: layoutManager.graphArea)), isAxisConvertible(axis) {
+            showUnitDialog(axis: axis)
         } else {
             handleExitExclusiveMode()
         }
     }
     
+    //No question when nothing is zoomed, whatever the time axis shows: the clock display of this graph stays as set
     private func handleExitExclusiveMode() {
-        if zoomManager.hasCustomZoom || systemTime {
+        if zoomManager.anyZoomed {
             showZoomDialog()
         } else {
-            layoutDelegate?.restoreLayout()
+            finishLeavingExclusive()
         }
     }
-    
+
+    //A tab change or "‹" (ResizableViewModule): the page controller waits for the answer; Cancel drops the request
+    func leaveExclusive(completion: @escaping () -> Void) {
+        guard resizableState == .exclusive else {
+            completion()
+            return
+        }
+        pendingLeaveCompletion = completion
+        handleExitExclusiveMode()
+    }
+
+    func finishLeavingExclusive() {
+        layoutDelegate?.restoreLayout()
+        let completion = pendingLeaveCompletion
+        pendingLeaveCompletion = nil
+        completion?()
+    }
+
+    //"Keep this view?" over the zoomed axes (ApplyZoomChoice holds the rules): the emphasised button is Keep once the
+    //user kept a zoom before, and the per-axis controls start from it
     private func showZoomDialog() {
-        let dialog = ApplyZoomDialog(
-            labelX: descriptor.localizedXLabelWithUnit,
-            labelY: descriptor.localizedYLabelWithUnit,
-            preselectKeep: zoomManager.previouslyKept
-        )
+        let simple = ApplyZoomChoice.defaultAction(previouslyKept: zoomManager.previouslyKept)
+        let units = displayUnits
+        let labels = [descriptor.localizedXLabel, descriptor.localizedYLabel, descriptor.localizedZLabel]
+        let hasZAxis = descriptor.style.contains(.map)
+        var axes: [ApplyZoomDialog.Axis] = []
+        for axis in 0..<3 where zoomManager.isZoomed(axis: axis) && (axis < 2 || hasZAxis) {
+            let symbol = units.symbols[axis]
+            axes.append(ApplyZoomDialog.Axis(
+                axis: axis,
+                title: zoomRangeLine(axis: axis) ?? labels[axis],
+                keepAction: ApplyZoomChoice.initialAxisAction(axis: axis, zoomed: true, simple: .keep, incrementalX: descriptor.partialUpdate, follows: zoomManager.isZoomFollows),
+                offersFollow: axis == 0 && descriptor.partialUpdate,
+                unitSymbol: symbol.isEmpty ? nil : symbol))
+        }
+        guard !axes.isEmpty else {
+            finishLeavingExclusive()
+            return
+        }
+        let dialog = ApplyZoomDialog(axes: axes, defaultAction: simple)
         dialog.resultDelegate = self
+        dialog.onCancel = { [weak self] in
+            self?.pendingLeaveCompletion = nil
+        }
         dialog.show()
+    }
+
+    //The zoomed range of an axis as the dialog shows it: label, from and to in the display unit, formatted like the tic
+    //labels (a clock on a time axis showing system time); nil while the axis is not zoomed
+    func zoomRangeLine(axis: Int) -> String? {
+        guard zoomManager.isZoomed(axis: axis) else { return nil }
+        //A following x axis shows the window where it is on screen, not where the zoom state anchors it
+        let bounds = dataManager.currentBounds
+        let shown = axis == 0 && zoomManager.isZoomFollows ? (min: bounds.min.x, max: bounds.max.x) : zoomManager.zoomRange(axis: axis)
+        guard let range = shown, range.min.isFinite, range.max.isFinite, range.min < range.max else { return nil }
+
+        let isLog = axis == 0 ? dataManager.logX : (axis == 1 ? dataManager.logY : descriptor.logZ)
+        let isTime = axis == 0 ? descriptor.timeOnX : (axis == 1 && descriptor.timeOnY)
+        let grid = graphRenderer.gridView.grid
+        let offset = isTime && systemTime ? (axis == 0 ? grid?.systemTimeOffsetX : grid?.systemTimeOffsetY) ?? 0.0 : 0.0
+        let units = displayUnits
+        let conversion = units.conversions[axis]
+
+        //Tick space, as GraphDataManager.axisGridLines works in it: log axes in log space, a converted axis in its display unit
+        func tickSpace(_ v: Double) -> Double {
+            guard let conversion = conversion else { return v }
+            return isLog ? log(conversion.toDisplay(exp(v))) : conversion.toDisplay(v)
+        }
+        let tickMin = tickSpace(range.min)
+        let tickMax = tickSpace(range.max)
+        let ticks = ExperimentGraphUtilities.getTicks(tickMin, max: tickMax, maxTicks: 5, log: isLog, isTime: isTime && conversion == nil, systemTimeOffset: conversion == nil ? offset : 0.0)
+        let precision = ticks.map { $0.precision }.max() ?? 0
+        let descriptorPrecision = [descriptor.xPrecision, descriptor.yPrecision, descriptor.zPrecision][axis]
+        func text(_ v: Double) -> String {
+            return GraphGridView.formatTicLabel(isLog ? exp(v) : v, ticPrecision: precision, descriptorPrecision: descriptorPrecision, suppressScientificNotation: descriptor.suppressScientificNotation, isTime: isTime, systemTimeOffset: offset)
+        }
+
+        let clock = isTime && offset > 0
+        let symbol = units.symbols[axis]
+        let suffix = clock || symbol.isEmpty ? "" : " " + symbol
+        let label = [descriptor.localizedXLabel, descriptor.localizedYLabel, descriptor.localizedZLabel][axis]
+        return String(format: localize("applyZoomRange"), label, text(tickMin) + suffix, text(tickMax) + suffix)
     }
     
     private func handleSystemTimeChange() {
@@ -299,9 +444,8 @@ final class ExperimentGraphView: UIView, DynamicViewModule, ResizableViewModule,
         graphRenderer.systemTime = systemTime
         dataManager.systemTime = systemTime
         markerSystem.systemTime = systemTime
-        layoutManager.updateAxisLabels(systemTime: systemTime, descriptor: descriptor)
-        setNeedsLayout()
-        dataManager.setNeedsUpdate()
+        //A time axis converts only while it shows no clock
+        applyDisplayUnits()
     }
     
     private func handleResizableStateChange() {
@@ -337,6 +481,7 @@ final class ExperimentGraphView: UIView, DynamicViewModule, ResizableViewModule,
             zScaleFrame: layoutManager.zScaleFrame
         )
         markerSystem.updateLayout(graphFrame: layoutManager.graphFrame)
+        dataManager.plotSize = layoutManager.graphFrame.size
     }
     
     // MARK: - Public Interface
@@ -347,29 +492,25 @@ final class ExperimentGraphView: UIView, DynamicViewModule, ResizableViewModule,
     
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection)
-        if #available(iOS 13.0, *) {
-            if self.traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) {
-                graphRenderer.refresh()
-                markerSystem.refreshMarkers()
-            }
+        if self.traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) {
+            graphRenderer.refresh()
+            markerSystem.refreshMarkers()
+            graphRenderer.statusView.setNeedsDisplay()
         }
     }
 }
 
 
 extension ExperimentGraphView: GraphGridDelegate {
-    //Called by the grid view when the space needed by its tick labels changed, which shifts the
-    //plot area: the plot and the marker overlay have to follow, or the data no longer lines up
-    //with the grid. The grid recalculates this space in its own layout pass, i.e. after the data
-    //update that set the new grid, so without this callback the plot stays one update behind -
-    //which goes unnoticed while measuring but sticks when the next update never comes, like
-    //after switching to this tab while paused.
+    //The grid recalculates its tick label space in its own layout pass, after the data update; the plot and marker
+    //overlay must follow or they stay one update behind (which sticks when paused, e.g. after switching to this tab)
     func updatePlotArea() {
         let graphFrame = layoutManager.graphFrame
         if graphRenderer.plotView.frame != graphFrame {
             graphRenderer.updateFrames(graphFrame: graphFrame, zScaleFrame: layoutManager.zScaleFrame)
             markerSystem.updateLayout(graphFrame: graphFrame)
             markerSystem.refreshMarkers()
+            dataManager.plotSize = graphFrame.size
         }
     }
 }

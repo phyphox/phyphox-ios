@@ -19,7 +19,6 @@ protocol CameraMetalTextureProvider {
     func safeTextureAccess(_ block: () -> Void)
 }
 
-@available(iOS 14.0, *)
 public class CameraService: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, CameraMetalTextureProvider, ExposureStatisticsListener {
     
     var cameraImageTextureY: CVMetalTexture?
@@ -213,7 +212,9 @@ public class CameraService: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
         let minExposure = videoDevice.minExposureTargetBias
         let maxExposure = videoDevice.maxExposureTargetBias
         cameraSettingsModel.exposureCompensationRange = minExposure...maxExposure
-        
+
+        cameraSettingsModel.whiteBalanceGainsSupported = videoDevice.isWhiteBalanceModeSupported(.locked) && videoDevice.isLockingWhiteBalanceWithCustomDeviceGainsSupported
+
         setValuesForCameraSettingsList()
     }
     
@@ -224,8 +225,7 @@ public class CameraService: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
         if !cameraModel.autoExposureEnabled {
             return
         }
-        //Auto exposure only ever adjusts ISO and shutter speed, so locked settings need to be
-        //excluded from its strategy. If both are locked, there is nothing left to adjust.
+        //Locked settings are excluded from auto exposure; with both locked there is nothing left to adjust
         let isoLocked = cameraModel.locked.keys.contains("iso")
         let shutterLocked = cameraModel.locked.keys.contains("shutter_speed")
         if isoLocked && shutterLocked {
@@ -247,9 +247,7 @@ public class CameraService: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
             maxExposureTime = CMTime(value: 1, timescale: 15)
         case .prioritizeFramerate:
             adjust = 1.0 - speedfactor * 0.1 * (meanLuma - targetExposure)
-            //With aeFPSTarget set, its inverse acts as the maximum exposure time to at least
-            //achieve the target frame rate; otherwise the shortest supported frame duration
-            //is used, like on Android
+            //1/aeFPSTarget caps the exposure time, else the shortest supported frame duration does, like on Android
             if cameraModel.aeFPSTarget > 0.0 {
                 maxExposureTime = CMTime(value: Int64(1_000_000_000/cameraModel.aeFPSTarget), timescale: 1_000_000_000)
             } else {
@@ -291,7 +289,7 @@ public class CameraService: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
         }
 
         if shutterLocked {
-            //Only the ISO may be changed, so pick the available ISO that gets closest to the required adjustment
+            //Only the ISO may change: pick the available ISO closest to the required adjustment
             let targetIso = Double(iso) * adjust
             var isoOption = iso
             var optionRating = Double.greatestFiniteMagnitude
@@ -374,7 +372,7 @@ public class CameraService: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
             do {
                 let videoDeviceInput = try AVCaptureDeviceInput(device: newVideoDevice)
 
-                //The old camera would keep its locked configuration beyond this session otherwise
+                //Otherwise the old camera keeps its locked configuration beyond this session
                 self.releaseConfigurationLocks()
 
                 self.session.beginConfiguration()
@@ -394,9 +392,8 @@ public class CameraService: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
                                         
                 self.session.commitConfiguration()
                 
-                self.setWhiteBalancePreset(index: self.cameraModelOwner?.cameraModel?.cameraSettingsModel.currentWhiteBalancePreset ?? 0)
-                
                 self.applyLockedSettings();
+                self.applyWhiteBalance()
                 
                 afterCommit?()
             } catch {
@@ -540,9 +537,10 @@ public class CameraService: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
         session.commitConfiguration()
         
         self.isConfigured = true
-        
+
         applyLockedSettings()
-                
+        applyWhiteBalance()
+
         self.start()
         
     }
@@ -703,6 +701,7 @@ public class CameraService: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
                 case "iso": lockedIso = Int(value)
                 case "shutter_speed": lockedShutterSpeed = value
                 case "focus_distance": setFocusDistanceLock(value)
+                case "white_balance", "white_balance_tint": break //state set from the file at session start, applied by applyWhiteBalance
                 default: print("Unknown locked setting: \(lockedSetting)")
                 }
             }
@@ -718,11 +717,8 @@ public class CameraService: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
         }
     }
 
-    //Locks the focus at a given distance in meters, zero denoting infinity, as this is more
-    //intuitive than the dioptres or the uncalibrated lens position used by the camera APIs.
-    //Besides being desirable for a fixed setup, disabling the autofocus prevents focus drift
-    //that would ruin a spectroscopy calibration. There is no UI element for this, so it can
-    //only be locked to an explicit value and the autofocus stays enabled if there is none.
+    //Locks the focus at a distance in meters (0 = infinity); no UI for this, so only an explicit value locks it.
+    //Besides suiting a fixed setup, this prevents focus drift that would ruin a spectroscopy calibration.
     func setFocusDistanceLock(_ distance: Float) {
         guard distance >= 0.0 else {
             print("Ignoring negative locked focus distance: \(distance)")
@@ -733,10 +729,8 @@ public class CameraService: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
                 print("Cannot lock the focus distance as this camera does not support a custom lens position.")
                 return
             }
-            //The API takes an uncalibrated lens position from 0.0 (closest) to 1.0 (furthest)
-            //instead of a physical distance. Assuming the lens position to be proportional to
-            //dioptres (reasonable for a voice-coil actuator), the requested distance is mapped
-            //linearly in dioptres between infinity (1.0) and the closest focus distance (0.0).
+            //The API takes a lens position 0.0 (closest) to 1.0 (infinity); assuming it proportional to dioptres, the
+            //distance is mapped linearly in dioptres between infinity and the closest focus distance
             let lensPosition: Float
             if distance == 0.0 {
                 lensPosition = 1.0
@@ -754,12 +748,8 @@ public class CameraService: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
         }
     }
 
-    //Configuration applied to the capture device via lockForConfiguration - a locked focus, a
-    //custom exposure (set by the locked attribute, the manual controls and phyphox's own auto
-    //exposure alike) or a locked white balance - sticks to the shared device beyond the
-    //lifetime of this session and would affect every other camera user in the app, including
-    //the QR code scanner. So everything is returned to its automatic mode when the camera
-    //session ends or switches to another camera.
+    //Locked focus, custom exposure and locked white balance stick to the shared device beyond this session and
+    //would affect every other camera user (e.g. the QR scanner), so all return to automatic on session end/switch
     func releaseConfigurationLocks() {
         lockConfig { (_ camera: AVCaptureDevice) -> () in
             if camera.focusMode == .locked {
@@ -954,18 +944,79 @@ public class CameraService: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
         return [-1.0, -0.7, -0.3, 0.0, 0.3, 0.7, 1.0]
     }
     
-    func setWhiteBalancePreset(index: Int) {
+    //MARK: White balance (file format 1.21, phyphox-docs docs/file-format/input.md "White balance")
+
+    //The camera-gui's choice: a lock engages at once, automatic releases it
+    func setWhiteBalanceMode(_ mode: WhiteBalanceMode) {
+        cameraModelOwner?.cameraModel?.cameraSettingsModel.selectWhiteBalanceMode(mode)
+        applyWhiteBalance()
+    }
+
+    func setWhiteBalanceTemperature(_ kelvin: Int) {
+        cameraModelOwner?.cameraModel?.cameraSettingsModel.selectWhiteBalanceTemperature(kelvin)
+        applyWhiteBalance()
+    }
+
+    func setWhiteBalanceTint(_ duv: Float) {
+        cameraModelOwner?.cameraModel?.cameraSettingsModel.selectWhiteBalanceTint(duv)
+        applyWhiteBalance()
+    }
+
+    //Called at every start of the measurement; only the first one with a pending lock changes anything
+    func freezeWhiteBalanceAtStart() {
         guard let cameraSettingsModel = cameraModelOwner?.cameraModel?.cameraSettingsModel else { return }
+        if cameraSettingsModel.freezeWhiteBalanceAtStart() {
+            applyWhiteBalance()
+        }
+    }
+
+    //Gains outside 1...maxWhiteBalanceGain (or NaN) raise an Objective-C exception in setWhiteBalanceModeLocked, so
+    //they are clamped first; the second value tells whether the request was out of reach
+    static func sanitizedGains(_ gains: AVCaptureDevice.WhiteBalanceGains, maxGain: Float) -> (gains: AVCaptureDevice.WhiteBalanceGains, clamped: Bool) {
+        var clamped = false
+        func sanitize(_ gain: Float) -> Float {
+            if gain.isNaN || gain < 1.0 || gain > maxGain {
+                clamped = true
+                return gain.isNaN ? 1.0 : min(max(1.0, gain), maxGain)
+            }
+            return gain
+        }
+        let result = AVCaptureDevice.WhiteBalanceGains(redGain: sanitize(gains.redGain), greenGain: sanitize(gains.greenGain), blueGain: sanitize(gains.blueGain))
+        return (result, clamped)
+    }
+
+    //Pushes the white balance state to the device: a temperature as custom gains for its chromaticity, the lock as
+    //the device's own lock, otherwise the continuous automatic white balance. Works without a camera as far as the
+    //state goes, so the camera-gui shows the value in effect on any device.
+    func applyWhiteBalance() {
+        guard let cameraSettingsModel = cameraModelOwner?.cameraModel?.cameraSettingsModel else { return }
+        cameraSettingsModel.updateWhiteBalanceInEffect()
         lockConfig { (_ camera: AVCaptureDevice) -> () in
-            let preset = cameraSettingsModel.whiteBalanceColorTemperaturePresets[index]
-            if let temperature = preset.temperature {
-                let tempAndTint = AVCaptureDevice.WhiteBalanceTemperatureAndTintValues(temperature: temperature, tint: 0.0)
-                let gains = camera.deviceWhiteBalanceGains(for: tempAndTint)
-                camera.setWhiteBalanceModeLocked(with: gains)
+            if cameraSettingsModel.whiteBalanceMode == .temperature && cameraSettingsModel.whiteBalanceGainsSupported {
+                let xy = WhiteBalance.chromaticity(temperature: Double(cameraSettingsModel.whiteBalanceTemperatureInEffect), duv: Double(cameraSettingsModel.whiteBalanceTintInEffect))
+                let requested = camera.deviceWhiteBalanceGains(for: AVCaptureDevice.WhiteBalanceChromaticityValues(x: Float(xy.x), y: Float(xy.y)))
+                let (gains, clamped) = CameraService.sanitizedGains(requested, maxGain: camera.maxWhiteBalanceGain)
+                camera.setWhiteBalanceModeLocked(with: gains, completionHandler: nil)
+                if clamped {
+                    //Report the white point the device actually reached
+                    let reached = camera.chromaticityValues(for: gains)
+                    let inEffect = WhiteBalance.temperatureAndTint(x: Double(reached.x), y: Double(reached.y))
+                    cameraSettingsModel.whiteBalanceTemperatureInEffect = Int(inEffect.temperature.rounded())
+                    cameraSettingsModel.whiteBalanceTintInEffect = Float(inEffect.duv)
+                    print("White balance of \(cameraSettingsModel.whiteBalanceTemperature) K is out of reach for this camera, holding \(cameraSettingsModel.whiteBalanceTemperatureInEffect) K instead.")
+                }
+            } else if cameraSettingsModel.whiteBalanceFrozen && cameraSettingsModel.whiteBalanceNeedsLock {
+                if camera.isWhiteBalanceModeSupported(.locked) {
+                    camera.whiteBalanceMode = .locked
+                }
             } else {
-                camera.whiteBalanceMode = .continuousAutoWhiteBalance
+                if camera.isWhiteBalanceModeSupported(.continuousAutoWhiteBalance) {
+                    camera.whiteBalanceMode = .continuousAutoWhiteBalance
+                } else if camera.isWhiteBalanceModeSupported(.autoWhiteBalance) {
+                    camera.whiteBalanceMode = .autoWhiteBalance
+                }
             }
         }
-        cameraSettingsModel.currentWhiteBalancePreset = index
+        cameraSettingsModel.whiteBalanceChanged()
     }
 }

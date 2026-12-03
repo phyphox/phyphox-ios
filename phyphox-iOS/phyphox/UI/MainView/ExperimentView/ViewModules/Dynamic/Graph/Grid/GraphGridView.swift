@@ -47,7 +47,28 @@ final class GraphGridView: UIView {
         }
     }
     
+    //A fixed plot area (file format 1.21): the plot rectangle in this view's coordinates, no longer following the tic labels
+    var fixedInsetRect: CGRect? = nil {
+        didSet {
+            if fixedInsetRect != oldValue {
+                setNeedsLayout()
+            }
+        }
+    }
+
+    //With a fixed plot area: the margins the axis labels occupy; a tic label reaching into them is dropped
+    var labelExclusion: UIEdgeInsets = .zero {
+        didSet {
+            if labelExclusion != oldValue {
+                setNeedsLayout()
+            }
+        }
+    }
+
     var insetRect: CGRect {
+        if let fixedInsetRect = fixedInsetRect {
+            return fixedInsetRect
+        }
         return bounds.insetBy(dx: gridInset.x + gridLabelSpace.x/2.0, dy: gridInset.y + gridLabelSpace.y/2.0).offsetBy(dx: gridOffset.x+gridLabelSpace.x/2.0, dy: gridOffset.y - gridLabelSpace.y/2.0)
     }
     
@@ -180,99 +201,83 @@ final class GraphGridView: UIView {
         }
     }
     
+    //The text of a tic label: the descriptor's precision as significant digits (or as fixed decimals when scientific
+    //notation is suppressed), the tic's own precision otherwise; a time axis showing a clock formats the wall-clock
+    //time. Shared with the zoomed range in the "Keep this view?" dialog, which reads like the tic labels.
+    static func formatTicLabel(_ n: Double, ticPrecision: Int, descriptorPrecision: Int, suppressScientificNotation: Bool, isTime: Bool, systemTimeOffset: Double) -> String {
+        if isTime && systemTimeOffset > 0 {
+            let alignedOffset = systemTimeOffset + Double(TimeZone.current.secondsFromGMT())
+            let t = Date(timeIntervalSince1970: systemTimeOffset + n)
+            let dateFormatter = DateFormatter()
+            let day = 24*60*60
+            if Int(round(n + alignedOffset)) % day == 0 {
+                dateFormatter.dateStyle = .medium
+                dateFormatter.timeStyle = .none
+            } else {
+                dateFormatter.dateStyle = .none
+                dateFormatter.timeStyle = .medium
+            }
+            return dateFormatter.string(from: t)
+        }
+
+        let formatter = NumberFormatter()
+        if descriptorPrecision >= 0 {
+            if suppressScientificNotation {
+                formatter.usesSignificantDigits = false
+                formatter.minimumFractionDigits = descriptorPrecision
+                formatter.numberStyle = .decimal
+            } else {
+                formatter.usesSignificantDigits = true
+                formatter.minimumSignificantDigits = descriptorPrecision
+            }
+        } else {
+            formatter.usesSignificantDigits = false
+            formatter.minimumFractionDigits = max(ticPrecision, 0)
+            formatter.maximumFractionDigits = max(ticPrecision, 0)
+        }
+
+        if suppressScientificNotation {
+            return formatter.string(from: NSNumber(value: n))!
+        }
+        let expThreshold = formatter.usesSignificantDigits ? max(formatter.minimumSignificantDigits, 3) : 4
+        if n == 0 || (abs(n) < pow(10.0, Double(expThreshold)) && abs(n) > pow(10.0, Double(-expThreshold))) {
+            formatter.numberStyle = .decimal
+            return formatter.string(from: NSNumber(value: n))!
+        }
+        if formatter.usesSignificantDigits {
+            formatter.numberStyle = .scientific
+            return formatter.string(from: NSNumber(value: n))!
+        }
+        let expFormatter = NumberFormatter()
+        expFormatter.numberStyle = .scientific
+        expFormatter.usesSignificantDigits = true
+        expFormatter.minimumSignificantDigits = 2
+        expFormatter.maximumSignificantDigits = 3
+        return expFormatter.string(from: NSNumber(value: n))!
+    }
+
     override func layoutSubviews() {
         let spacing = 1.0/UIScreen.main.scale
         super.layoutSubviews()
-        
-        let formatterX = NumberFormatter()
+
         let descPrecisionX = Int((isZScale ? descriptor?.zPrecision : descriptor?.xPrecision) ?? -1)
-        if descPrecisionX >= 0 {
-            if (descriptor?.suppressScientificNotation ?? false) {
-                formatterX.usesSignificantDigits = false
-                formatterX.minimumFractionDigits = descPrecisionX
-                formatterX.numberStyle = .decimal
-            } else {
-                formatterX.usesSignificantDigits = true
-                formatterX.minimumSignificantDigits = descPrecisionX
-            }
-        }
-        
-        let formatterY = NumberFormatter()
         let descPrecisionY = Int(descriptor?.yPrecision ?? -1)
-        if descPrecisionY >= 0 {
-            if (descriptor?.suppressScientificNotation ?? false) {
-                formatterY.usesSignificantDigits = false
-                formatterY.minimumFractionDigits = descPrecisionY
-                formatterY.numberStyle = .decimal
-            } else {
-                formatterY.usesSignificantDigits = true
-                formatterY.minimumSignificantDigits = descPrecisionY
-            }
-        }
-        
-        let expFormatter = NumberFormatter()
-        if (descriptor?.suppressScientificNotation ?? false) {
-            expFormatter.numberStyle = .decimal
-            expFormatter.usesSignificantDigits = false
-            expFormatter.minimumSignificantDigits = 2
-        } else {
-            expFormatter.numberStyle = .scientific
-            expFormatter.usesSignificantDigits = true
-            expFormatter.minimumSignificantDigits = 2
-            expFormatter.maximumSignificantDigits = 3
-        }
-        
-        func format(_ n: Double, formatter: NumberFormatter, isTime: Bool, systemTimeOffset: Double) -> String {
-            if isTime && systemTimeOffset > 0 {
-                let alignedOffset = systemTimeOffset + Double(TimeZone.current.secondsFromGMT())
-                let t = Date(timeIntervalSince1970: systemTimeOffset + n)
-                let dateFormatter = DateFormatter()
-                let day = 24*60*60
-                if Int(round(n + alignedOffset)) % day == 0 {
-                    dateFormatter.dateStyle = .medium
-                    dateFormatter.timeStyle = .none
-                } else {
-                    dateFormatter.dateStyle = .none
-                    dateFormatter.timeStyle = .medium
-                }
-                return dateFormatter.string(from: t)
-            } else if (descriptor?.suppressScientificNotation ?? false) {
-                return formatter.string(from: NSNumber(value: n as Double))!
-            } else {
-                let expThreshold = formatter.usesSignificantDigits ? max(formatter.minimumSignificantDigits, 3) : 4
-                if (n == 0 || (abs(n) < pow(10.0, Double(expThreshold)) && abs(n) > pow(10.0, Double(-expThreshold)))) {
-                    formatter.numberStyle = .decimal
-                    return formatter.string(from: NSNumber(value: n as Double))!
-                } else {
-                    if formatter.usesSignificantDigits {
-                        formatter.numberStyle = .scientific
-                        return formatter.string(from: NSNumber(value: n as Double))!
-                    } else {
-                        return expFormatter.string(from: NSNumber(value: n as Double))!
-                    }
-                    
-                }
-            }
-        }
-        
+        let suppressScientificNotation = descriptor?.suppressScientificNotation ?? false
+        //Once per layout, not per label: layout runs on every graph update and each read goes to UserDefaults
+        let labelSize = SettingBundleHelper.getGraphSettingLabelSize() * 0.85
+
         var xSpace = CGFloat(0.0)
         var ySpace = CGFloat(0.0)
         var index = 0
-        
+
         if let grid = grid {
             let horizontalGridLines = isZScale ? grid.zGridLines : grid.xGridLines
             for line in horizontalGridLines {
                 let label = labels[index]
                 label.textColor = UIColor(named: "textColor")
 
-                if descPrecisionX < 0 {
-                    formatterX.usesSignificantDigits = false
-                    formatterX.minimumFractionDigits = max(line.precision, 0)
-                    formatterX.maximumFractionDigits = max(line.precision, 0)
-                }
-                
-                label.text = format(line.absoluteValue, formatter: formatterX, isTime: descriptor?.timeOnX ?? false, systemTimeOffset: grid.systemTimeOffsetX)
-                label.font = label.font.withSize(SettingBundleHelper.getGraphSettingLabelSize() * 0.85)
+                label.text = GraphGridView.formatTicLabel(line.absoluteValue, ticPrecision: line.precision, descriptorPrecision: descPrecisionX, suppressScientificNotation: suppressScientificNotation, isTime: descriptor?.timeOnX ?? false, systemTimeOffset: grid.systemTimeOffsetX)
+                label.font = label.font.withSize(labelSize)
                 label.sizeToFit()
 
                 ySpace = max(ySpace, label.frame.size.height)
@@ -284,16 +289,9 @@ final class GraphGridView: UIView {
                 for line in grid.yGridLines {
                     let label = labels[index]
                     label.textColor = UIColor(named: "textColor")
-                                        
-                    if descPrecisionY < 0 {
-                        formatterY.usesSignificantDigits = false
-                        formatterY.minimumFractionDigits = max(line.precision, 0)
-                        formatterY.maximumFractionDigits = max(line.precision, 0)
 
-                    }
-
-                    label.text = format(line.absoluteValue, formatter: formatterY, isTime: descriptor?.timeOnY ?? false, systemTimeOffset: grid.systemTimeOffsetY)
-                    label.font = label.font.withSize(SettingBundleHelper.getGraphSettingLabelSize() * 0.85)
+                    label.text = GraphGridView.formatTicLabel(line.absoluteValue, ticPrecision: line.precision, descriptorPrecision: descPrecisionY, suppressScientificNotation: suppressScientificNotation, isTime: descriptor?.timeOnY ?? false, systemTimeOffset: grid.systemTimeOffsetY)
+                    label.font = label.font.withSize(labelSize)
                     label.sizeToFit()
 
                     xSpace = max(xSpace, label.frame.size.width)
@@ -312,6 +310,9 @@ final class GraphGridView: UIView {
 
             let smallestUnit = 1.0/UIScreen.main.scale
 
+            //A tic can sit on the plot border (fixed ranges, zoom). Its label is then kept within the plot's width,
+            //respectively its glyphs within the plot's height, instead of hanging into the neighbouring label
+            //or beyond the view - shifted by at most half its size (as on Android since 2026-09-20)
             let horizontalGridLines = isZScale ? grid.zGridLines : grid.xGridLines
             
             for line in horizontalGridLines {
@@ -329,7 +330,11 @@ final class GraphGridView: UIView {
                 view.frame = CGRect(x: origin+insetRect.origin.x, y: insetRect.origin.y, width: smallestUnit, height: insetRect.size.height)
 
                 let label = labels[index]
-                label.frame = CGRect(x: origin+insetRect.origin.x-label.frame.size.width/2.0, y: insetRect.maxY+spacing, width: label.frame.size.width, height: label.frame.size.height)
+                let halfWidth = label.frame.size.width/2.0
+                let center = max(insetRect.minX + halfWidth, min(origin+insetRect.origin.x, bounds.maxX - halfWidth))
+                label.frame = CGRect(x: center-halfWidth, y: insetRect.maxY+spacing, width: label.frame.size.width, height: label.frame.size.height)
+                //Fixed plot area: dropped where the bottom margin is too small
+                label.isHidden = fixedInsetRect != nil && label.frame.maxY > bounds.height - labelExclusion.bottom
 
                 index += 1
             }
@@ -350,7 +355,12 @@ final class GraphGridView: UIView {
                     view.frame = CGRect(x: insetRect.origin.x, y: origin+insetRect.origin.y, width: insetRect.size.width, height: smallestUnit)
 
                     let label = labels[index]
-                    label.frame = CGRect(x: insetRect.origin.x-spacing-label.frame.size.width, y: origin+insetRect.origin.y-label.frame.size.height/2.0, width: label.frame.size.width, height: label.frame.size.height)
+                    //The digits sit centered in the label's line height; keep them (not the whole line box) inside
+                    let halfGlyph = label.font.capHeight/2.0
+                    let center = max(insetRect.minY + halfGlyph, min(origin+insetRect.origin.y, insetRect.maxY - halfGlyph))
+                    label.frame = CGRect(x: insetRect.origin.x-spacing-label.frame.size.width, y: center-label.frame.size.height/2.0, width: label.frame.size.width, height: label.frame.size.height)
+                    //Fixed plot area: dropped where the left margin is too small
+                    label.isHidden = fixedInsetRect != nil && label.frame.minX < labelExclusion.left
 
                     index += 1
                 }
@@ -395,10 +405,8 @@ final class GraphGridView: UIView {
         if(SettingBundleHelper.getAppMode() == Utility.LIGHT_MODE){
             borderColor  = UIColor(white: 0.0, alpha: 1.0).cgColor
         } else if(SettingBundleHelper.getAppMode() == Utility.SYSTEM_MODE){
-            if #available(iOS 12.0, *) {
-                if(UIScreen.main.traitCollection.userInterfaceStyle == .light) {
-                    borderColor  = UIColor(white: 0.0, alpha: 1.0).cgColor
-                }
+            if(UIScreen.main.traitCollection.userInterfaceStyle == .light) {
+                borderColor  = UIColor(white: 0.0, alpha: 1.0).cgColor
             }
         }
         return borderColor

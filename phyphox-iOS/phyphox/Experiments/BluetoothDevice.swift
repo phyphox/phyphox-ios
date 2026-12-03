@@ -14,6 +14,7 @@ let phyphoxServiceUUID: UUID = UUID(uuidString: "cddf0001-30f7-4671-8b43-5e40ba5
 let phyphoxExperimentCharacteristicUUID: UUID = UUID(uuidString: "cddf0002-30f7-4671-8b43-5e40ba53514a")!
 let phyphoxExperimentControlCharacteristicUUID: UUID = UUID(uuidString: "cddf0003-30f7-4671-8b43-5e40ba53514a")!
 let phyphoxEventCharacteristicUUID: UUID = UUID(uuidString: "cddf0004-30f7-4671-8b43-5e40ba53514a")!
+let phyphoxCommandCharacteristicUUID: UUID = UUID(uuidString: "cddf0005-30f7-4671-8b43-5e40ba53514a")!
 let batteryServiceUUID: String = "2A19"
 
 public extension CBUUID {
@@ -87,21 +88,20 @@ enum BluetoothDeviceError: Error {
 
 class ExperimentBluetoothDevice: BluetoothScan, DeviceIsChosenDelegate {
     let id: String?
-    let deviceName: String?
     var deviceAddress: UUID? = nil
     let advertiseUUID: CBUUID?
 
-    ///Compares the configuration from the experiment file. NSObject's == stays identity-based,
-    ///which runtime code may rely on; this is for comparing two parses of the same file (used by
-    ///Experiment's Equatable, like ExperimentSensorInput.valueEqual).
+    ///Compares the parsed configuration (for Experiment's Equatable); NSObject's == stays identity-based
     static func valueEqual(lhs: ExperimentBluetoothDevice, rhs: ExperimentBluetoothDevice) -> Bool {
         return lhs.id == rhs.id &&
-            lhs.deviceName == rhs.deviceName &&
+            lhs.nameFilter == rhs.nameFilter &&
             lhs.advertiseUUID == rhs.advertiseUUID &&
             lhs.autoConnect == rhs.autoConnect
     }
     
     var stopExperimentDelegate: StopExperimentDelegate? = nil
+    //Carries out the device's commands from the command characteristic (0005); nil outside an experiment screen
+    weak var commandDelegate: BluetoothCommandDelegate? = nil
     
     var peripheral: CBPeripheral? = nil
     
@@ -111,6 +111,7 @@ class ExperimentBluetoothDevice: BluetoothScan, DeviceIsChosenDelegate {
     private var servicesToBeDiscovered: [CBService] = []
     
     private var eventCharacteristic: CBCharacteristic? = nil
+    private var commandCharacteristic: CBCharacteristic? = nil
     
     let hud: JGProgressHUD
     var feedbackViewController: UIViewController?
@@ -123,27 +124,27 @@ class ExperimentBluetoothDevice: BluetoothScan, DeviceIsChosenDelegate {
     var connectedDevices: [ConnectedDevicesDataModel] = [ConnectedDevicesDataModel]()
     
     var pendingWrites = 0
-    //Newest value per characteristic waiting for the transmit queue to accept writes without
-    //response. Coalescing: a newer value replaces an unsent one, so the device always receives
-    //the latest data and a triggered write cannot get lost to a busy radio.
+    //Newest unsent value per characteristic for writes without response; a newer value replaces an unsent one
     var pendingWithoutResponseWrites: [String: Data] = [:]
+    //Config and event writes are never coalesced or dropped (Android: non-coalescible BleOp.Write)
+    private var orderedWithoutResponseWrites: [(key: String, data: Data)] = []
+    //One entry per write with response in flight, in issue order: whether it counts towards pendingWrites
+    private var inFlightWithResponseIsData: [Bool] = []
 
     init(delegate: UpdateConnectedDeviceDelegate) {
         ExperimentBluetoothDevice.updateDelegate = delegate
         
         self.id = ""
-        self.deviceName = ""
         self.advertiseUUID = nil
         
         self.hud = JGProgressHUD(style: .dark)
         
-        super.init(scanDirectly: false, filterByName: "", filterByUUID: nil, checkExperiments: false, autoConnect: false)
+        super.init(scanDirectly: false, nameFilter: .none, filterByUUID: nil, checkExperiments: false, autoConnect: false)
     }
     
     
-    init(id: String?, name: String?, uuid: CBUUID?, autoConnect: Bool) {
+    init(id: String?, nameFilter: BluetoothNameFilter, uuid: CBUUID?, autoConnect: Bool) {
         self.id = id
-        self.deviceName = name
         self.advertiseUUID = uuid
         
         self.hud = JGProgressHUD(style: .dark)
@@ -151,7 +152,8 @@ class ExperimentBluetoothDevice: BluetoothScan, DeviceIsChosenDelegate {
         hud.textLabel.text = localize("loadingTitle")
         hud.detailTextLabel.text = localize("loadingBluetoothConnectionText")
         
-        super.init(scanDirectly: false, filterByName: name, filterByUUID: uuid, checkExperiments: false, autoConnect: autoConnect)
+        //-phyphoxBleAutoConnect (AutomationLaunchOptions) forces autoConnect for an unattended lab run, any matching unit will do
+        super.init(scanDirectly: false, nameFilter: nameFilter, filterByUUID: uuid, checkExperiments: false, autoConnect: autoConnect || AutomationLaunchOptions.bleAutoConnect)
     }
     
     public func prepareForStart() -> Bool {
@@ -192,8 +194,8 @@ class ExperimentBluetoothDevice: BluetoothScan, DeviceIsChosenDelegate {
         } else {
             deviceIDInfo = ""
         }
-        if let filterName = deviceName, filterName != "" {
-            message = localize("bt_scanning_specific1") + " \"" + filterName + "\" " + localize("bt_scanning_specific2") + deviceIDInfo
+        if !nameFilter.isEmpty {
+            message = localize("bt_scanning_specific1") + " \"" + nameFilter.description + "\" " + localize("bt_scanning_specific2") + deviceIDInfo
         } else {
             message = localize("bt_scanning_generic") + deviceIDInfo
         }
@@ -208,7 +210,7 @@ class ExperimentBluetoothDevice: BluetoothScan, DeviceIsChosenDelegate {
         }
         alertController.addAction(cancelAction)
         
-        let scanController = BluetoothScanResultsTableViewController(filterByName: deviceName, filterByUUID: advertiseUUID, checkExperiments: false, autoConnect: autoConnect)
+        let scanController = BluetoothScanResultsTableViewController(nameFilter: nameFilter, filterByUUID: advertiseUUID, checkExperiments: false, autoConnect: autoConnect)
         scanController.tableView = FixedTableView()
         alertController.setValue(scanController, forKey: "contentViewController")
         
@@ -284,12 +286,8 @@ class ExperimentBluetoothDevice: BluetoothScan, DeviceIsChosenDelegate {
         
     }
     
-    //A refused connection is retried before it becomes an error, as on Android
-    //(Bluetooth.openConnection, CONNECT_ATTEMPTS/CONNECT_RETRY_DELAY_MS/CONNECT_TIMEOUT_MS).
-    //A first attempt fails often enough to matter, and the pause also covers a device that has
-    //not finished releasing the previous connection - which is exactly this moment: the
-    //experiment connects to the same device the transfer of its own configuration just let go
-    //of, and a peripheral serving one central at a time needs that moment.
+    //Retried before it becomes an error, as on Android (Bluetooth.openConnection, CONNECT_*); the pause covers a device
+    //still releasing the connection that just transferred the configuration
     static let deviceConnectAttempts = 3
     static let deviceConnectRetryDelay = 0.5
     static let deviceConnectTimeout = 10.0
@@ -317,8 +315,7 @@ class ExperimentBluetoothDevice: BluetoothScan, DeviceIsChosenDelegate {
     }
     
     private func retryOrFailConnect(peripheral: CBPeripheral, message: String, reason: String) {
-        //The attempt is cancelled either way: a connection request left pending would come up
-        //later, behind the retry, with nothing expecting it
+        //Cancelled either way: a pending request would otherwise come up later, behind the retry
         centralManager?.cancelPeripheralConnection(peripheral)
         guard deviceConnectAttempt < ExperimentBluetoothDevice.deviceConnectAttempts else {
             BluetoothScan.reportBLERetries("event=connect attempts=\(deviceConnectAttempt) "
@@ -367,6 +364,8 @@ class ExperimentBluetoothDevice: BluetoothScan, DeviceIsChosenDelegate {
         print("Connected: \(peripheral.name ?? "No Name")")
         pendingWrites = 0
         pendingWithoutResponseWrites.removeAll()
+        orderedWithoutResponseWrites.removeAll()
+        inFlightWithResponseIsData.removeAll()
         peripheral.readRSSI()
         peripheral.discoverServices(nil)
         after(10) {
@@ -445,30 +444,51 @@ class ExperimentBluetoothDevice: BluetoothScan, DeviceIsChosenDelegate {
         }
     }
     
-    public func writeCharacteristic(uuid: CBUUID, data: Data) throws {
+    //coalescible: output data only. Config and event writes (a puck.js script comes in ~20 chunks) go out in order,
+    //with response where the characteristic allows it, as on Android
+    public func writeCharacteristic(uuid: CBUUID, data: Data, coalescible: Bool = false) throws {
         if let char = characteristics_map[uuid.uuid128String] {
-            if char.properties.contains(.writeWithoutResponse) {
-                //didWriteValueFor is never called for writes without response, so the
-                //pendingWrites accounting must not be used here (it would fill up and block all
-                //further writes). Instead the newest value per characteristic is kept until the
-                //transmit queue accepts it (flushed again from peripheralIsReady).
+            if !coalescible {
+                if char.properties.contains(.write) || !char.properties.contains(.writeWithoutResponse) {
+                    inFlightWithResponseIsData.append(false)
+                    peripheral?.writeValue(data, for: char, type: .withResponse)
+                } else {
+                    orderedWithoutResponseWrites.append((key: uuid.uuid128String, data: data))
+                    flushWithoutResponseWrites()
+                }
+            } else if char.properties.contains(.writeWithoutResponse) {
+                //No didWriteValueFor for writes without response, so pendingWrites would fill up and block
                 pendingWithoutResponseWrites[uuid.uuid128String] = data
                 flushWithoutResponseWrites()
             } else if pendingWrites < 10 {
                 pendingWrites += 1
+                inFlightWithResponseIsData.append(true)
                 peripheral?.writeValue(data, for: char, type: .withResponse)
             }
         } else {
             throw BluetoothDeviceError.generic(localize("bt_error_writing") + " \(uuid)")
         }
     }
-    
+
     func peripheral(_ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic, error: (any Error)?) {
-        pendingWrites -= 1
+        if let error = error {
+            print("Bluetooth write to \(characteristic.uuid) failed: \(error.localizedDescription)")
+        }
+        //CoreBluetooth completes writes with response in the order they were issued
+        guard !inFlightWithResponseIsData.isEmpty else { return }
+        if inFlightWithResponseIsData.removeFirst() {
+            pendingWrites -= 1
+        }
     }
 
     private func flushWithoutResponseWrites() {
-        while !pendingWithoutResponseWrites.isEmpty, let peripheral = peripheral, peripheral.canSendWriteWithoutResponse {
+        while !orderedWithoutResponseWrites.isEmpty, let peripheral = peripheral, peripheral.canSendWriteWithoutResponse {
+            let (key, data) = orderedWithoutResponseWrites.removeFirst()
+            if let char = characteristics_map[key] {
+                peripheral.writeValue(data, for: char, type: .withoutResponse)
+            }
+        }
+        while orderedWithoutResponseWrites.isEmpty, !pendingWithoutResponseWrites.isEmpty, let peripheral = peripheral, peripheral.canSendWriteWithoutResponse {
             guard let (key, data) = pendingWithoutResponseWrites.first else {
                 return
             }
@@ -506,6 +526,10 @@ class ExperimentBluetoothDevice: BluetoothScan, DeviceIsChosenDelegate {
     
     override func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
         peripheral.readRSSI()
+        if characteristic.uuid.uuid128String == phyphoxCommandCharacteristicUUID.uuidString {
+            handleCommand(characteristic.value ?? Data())
+            return
+        }
         if let newData = characteristic.value {
             for delegate in delegates {
                 if(characteristic.uuid.uuidString == batteryServiceUUID){
@@ -548,6 +572,9 @@ class ExperimentBluetoothDevice: BluetoothScan, DeviceIsChosenDelegate {
             if characteristic.uuid.uuid128String == phyphoxEventCharacteristicUUID.uuidString {
                 eventCharacteristic = characteristic
             }
+            if characteristic.uuid.uuid128String == phyphoxCommandCharacteristicUUID.uuidString {
+                commandCharacteristic = characteristic
+            }
             
             if(characteristic.uuid.uuidString == batteryServiceUUID){
                 //Battery Label
@@ -568,6 +595,7 @@ class ExperimentBluetoothDevice: BluetoothScan, DeviceIsChosenDelegate {
         
         do {
             writeEventCharacteristic(timeMapping: nil)
+            subscribeToCommands()
             
             for delegate in delegates {
                 try delegate.writeConfigData()
@@ -591,46 +619,65 @@ class ExperimentBluetoothDevice: BluetoothScan, DeviceIsChosenDelegate {
     }
     
     func writeEventCharacteristic(timeMapping: ExperimentTimeReference.TimeMapping?) {
-        if let char = eventCharacteristic {
-            var out: Data = Data(capacity: 17)
-            var experimentTime: Int64
-            var systemTime: Int64
-            
-            if let timeMapping = timeMapping {
-                switch timeMapping.event {
-                case .PAUSE:
-                    out.append(0x00)
-                case .START:
-                    out.append(0x01)
-                case .CLEAR:
-                    out.append(0x02)
-                }
-                experimentTime = Int64(timeMapping.experimentTime * 1000)
-                systemTime = Int64(timeMapping.systemTime.timeIntervalSince1970 * 1000)
-            } else {
-                out.append(0xff)
-                experimentTime = -1
-                systemTime = Int64(Date().timeIntervalSince1970 * 1000)
+        if let timeMapping = timeMapping {
+            let code: UInt8
+            switch timeMapping.event {
+            case .PAUSE:
+                code = 0x00
+            case .START:
+                code = 0x01
+            case .CLEAR:
+                code = 0x02
             }
-            
-            let leExpTimeData = Data(bytes: &experimentTime, count: MemoryLayout.size(ofValue: experimentTime))
-            for byte in leExpTimeData.subdata(in: (0..<MemoryLayout.size(ofValue: experimentTime))).reversed() {
-                out.append(byte)
-            }
-            
-            let leSysTimeData = Data(bytes: &systemTime, count: MemoryLayout.size(ofValue: systemTime))
-            for byte in leSysTimeData.subdata(in: (0..<MemoryLayout.size(ofValue: systemTime))).reversed() {
-                out.append(byte)
-            }
-            
-            do {
-                try writeCharacteristic(uuid: char.uuid, data: out)
-            } catch BluetoothDeviceError.generic(let msg) {
-                showError(msg: "Could not write event. \(msg)")
-            } catch {
-                showError(msg: "Could not write event. Unknown error.")
-            }
+            writeEventBlock(code: code, experimentTime: Int64(timeMapping.experimentTime * 1000), systemTime: Int64(timeMapping.systemTime.timeIntervalSince1970 * 1000))
+        } else {
+            writeEventBlock(code: 0xff, experimentTime: -1, systemTime: Int64(Date().timeIntervalSince1970 * 1000))
         }
+    }
+    
+    //Answer to a STATUS command: the current state as an event block, START with the current experiment time while
+    //measuring, PAUSE otherwise. Lets a device that connected late or missed an event resynchronize.
+    func writeStatusEvent(measuring: Bool, experimentTime: Double) {
+        writeEventBlock(code: measuring ? 0x01 : 0x00, experimentTime: Int64(experimentTime * 1000), systemTime: Int64(Date().timeIntervalSince1970 * 1000))
+    }
+    
+    //The 17-byte event block of the event characteristic (0004): event code, then both times in ms as big-endian int64
+    private func writeEventBlock(code: UInt8, experimentTime: Int64, systemTime: Int64) {
+        guard let char = eventCharacteristic else {
+            return
+        }
+        var out: Data = Data(capacity: 17)
+        out.append(code)
+        withUnsafeBytes(of: experimentTime.bigEndian) { out.append(contentsOf: $0) }
+        withUnsafeBytes(of: systemTime.bigEndian) { out.append(contentsOf: $0) }
+        
+        do {
+            try writeCharacteristic(uuid: char.uuid, data: out)
+        } catch BluetoothDeviceError.generic(let msg) {
+            showError(msg: "Could not write event. \(msg)")
+        } catch {
+            showError(msg: "Could not write event. Unknown error.")
+        }
+    }
+    
+    //Subscribes to the phyphox command characteristic if the device offers one. This runs after every service discovery,
+    //so a reconnected device is subscribed again. A failed subscription does not block the experiment (the notification
+    //state callback ignores errors); the device's commands are then simply not received.
+    private func subscribeToCommands() {
+        guard let char = commandCharacteristic, let peripheral = peripheral else {
+            return
+        }
+        peripheral.setNotifyValue(true, for: char)
+    }
+    
+    //A notification on the command characteristic. The experiment screen carries the command out like a tap on the
+    //corresponding button; an unknown command is ignored by contract so newer devices stay harmless.
+    func handleCommand(_ data: Data) {
+        guard let command = BluetoothCommand.decode(data) else {
+            print("Ignoring unknown command from \(nameFilter.description): " + (data.first.map { String(format: "0x%02x", $0) } ?? "empty"))
+            return
+        }
+        commandDelegate?.onBluetoothCommand(command, device: self)
     }
     
 }

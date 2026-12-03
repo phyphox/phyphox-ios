@@ -99,7 +99,7 @@ final class ExperimentSensorInput: MotionSessionReceiver {
         }
     }
     
-    var calibrated = true //Use calibrated version? Can be switched while update is stopped. Currently only used for magnetometer
+    var calibrated = true //Use calibrated version? Can be switched while update is stopped. Only matters for the types in hasCalibratedAndUncalibratedVersion
     var ready = false //Used by some sensors to figure out if there is valid data arriving. Most of them just set this to true when the first reading arrives.
     
     private(set) weak var xBuffer: DataBuffer?
@@ -246,50 +246,65 @@ final class ExperimentSensorInput: MotionSessionReceiver {
         self.valueBuffer = ValueBuffer(interval: rate, average: average)
     }
     
+    //Whether this device has the hardware behind a sensor type; the fusion outputs need device motion
+    static func hardwareAvailable(sensorType: SensorType, motionSession: MotionSession) -> Bool {
+        switch sensorType {
+        case .accelerometer: return motionSession.accelerometerAvailable
+        case .gyroscope: return motionSession.gyroAvailable
+        case .magneticField: return motionSession.magnetometerAvailable
+        case .pressure: return motionSession.altimeterAvailable
+        case .proximity: return motionSession.proximityAvailable
+        case .light, .temperature, .humidity, .custom: return false
+        case .attitude, .linearAcceleration, .gravity: return motionSession.deviceMotionAvailable
+        }
+    }
+
     static func verifySensorAvailibility(sensorType: SensorType, motionSession: MotionSession) throws {
-        //The following line is used by the UI test to automatically generate screenshots for the App Store using fastlane. The UI test sets the argument "screenshot" and we will then ignore sensor tests as otherwise the generated screenshots in the simulator will show almost all sensors as missing
-        if ProcessInfo.processInfo.arguments.contains("screenshot") {
-            if sensorType != .light {
+        //-phyphoxAssumeSensors and -phyphoxSyntheticSensors (AutomationLaunchOptions) for the simulator: skip only the hardware
+        //test, sensor types iOS supports on no device still fail
+        if AutomationLaunchOptions.assumeSensors || AutomationLaunchOptions.syntheticSensors {
+            switch sensorType {
+            case .light, .temperature, .humidity, .custom:
+                break
+            default:
                 return
             }
         }
         
-        switch sensorType {
-        case .accelerometer:
-            guard motionSession.accelerometerAvailable else {
-                throw SensorError.sensorUnavailable(sensorType)
-            }
-            break;
-        case .gyroscope:
-            guard motionSession.gyroAvailable else {
-                throw SensorError.sensorUnavailable(sensorType)
-            }
-            break;
-        case .magneticField:
-            guard motionSession.magnetometerAvailable else {
-                throw SensorError.sensorUnavailable(sensorType)
-            }
-            break;
-        case .pressure:
-            guard motionSession.altimeterAvailable else {
-                throw SensorError.sensorUnavailable(sensorType)
-            }
-            break;
-        case .proximity:
-            guard motionSession.proximityAvailable else {
-                throw SensorError.sensorUnavailable(sensorType)
-            }
-        case .light, .temperature, .humidity, .custom:
+        guard hardwareAvailable(sensorType: sensorType, motionSession: motionSession) else {
             throw SensorError.sensorUnavailable(sensorType)
-        case .attitude, .linearAcceleration, .gravity:
-            guard motionSession.deviceMotionAvailable else {
-                throw SensorError.sensorUnavailable(sensorType)
-            }
         }
     }
     
     func verifySensorAvailibility() throws {
         return try ExperimentSensorInput.verifySensorAvailibility(sensorType: self.sensorType, motionSession: motionSession)
+    }
+    
+    //The types that come in a calibrated (CMDeviceMotion, bias-corrected) and an uncalibrated (raw CoreMotion data)
+    //version on this device. The accelerometer only exists raw on iOS: the fused userAcceleration + gravity is not a
+    //calibration. linear_acceleration, gravity and attitude are fusion outputs with no raw counterpart.
+    static func hasCalibratedAndUncalibratedVersion(sensorType: SensorType, motionSession: MotionSession) -> Bool {
+        guard motionSession.deviceMotionAvailable else { return false }
+        switch sensorType {
+        case .magneticField: return motionSession.magnetometerAvailable
+        case .gyroscope: return motionSession.gyroAvailable
+        default: return false
+        }
+    }
+    
+    func hasCalibratedAndUncalibratedVersion() -> Bool {
+        return ExperimentSensorInput.hasCalibratedAndUncalibratedVersion(sensorType: sensorType, motionSession: motionSession)
+    }
+    
+    //The format's accuracy encoding (-1 uncalibrated, 1 low, 2 medium, 3 high), the same states Android reports
+    private static func accuracyValue(_ accuracy: CMMagneticFieldCalibrationAccuracy) -> Double {
+        switch accuracy {
+        case .uncalibrated: return -1.0
+        case .low: return 1.0
+        case .medium: return 2.0
+        case .high: return 3.0
+        @unknown default: return -2.0
+        }
     }
     
     func configureMotionSession() {
@@ -305,6 +320,37 @@ final class ExperimentSensorInput: MotionSessionReceiver {
         }
     }
     
+    //-phyphoxSyntheticSensors (AutomationLaunchOptions): the simulator has no motion sensors, so a timer stands in for the
+    //missing hardware with a constant reading at the requested rate, the way the emulator's virtual sensors do on Android
+    private var syntheticTimer: DispatchSourceTimer? = nil
+
+    private func startSyntheticFeed() -> Bool {
+        guard AutomationLaunchOptions.syntheticSensors,
+              !ExperimentSensorInput.hardwareAvailable(sensorType: sensorType, motionSession: motionSession) else {
+            return false
+        }
+        let reading: (x: Double, y: Double?, z: Double?, abs: Double?, accuracy: Double?)
+        switch sensorType {
+        case .accelerometer, .gravity: reading = (1.5, 2.5, 9.3, nil, nil) //at rest but tilted, so the three components differ
+        case .pressure: reading = (1013.25, nil, nil, nil, nil)
+        case .proximity: reading = (5.0, nil, nil, nil, nil)
+        case .magneticField: reading = (0.0, 20.0, -40.0, nil, 3.0)
+        case .attitude: reading = (0.0, 0.0, 0.0, 1.0, 3.0)
+        case .gyroscope: reading = (0.0, 0.0, 0.0, nil, 0.0)
+        default: reading = (0.0, 0.0, 0.0, nil, nil)
+        }
+        let timer = DispatchSource.makeTimerSource(queue: DispatchQueue.global(qos: .userInitiated))
+        timer.schedule(deadline: .now(), repeating: hardwareRate > 0 ? hardwareRate : max(rate, 0.01))
+        timer.setEventHandler { [weak self] in
+            guard let self = self else { return }
+            self.ready = true
+            self.dataIn(reading.x, y: reading.y, z: reading.z, abs: reading.abs, accuracy: reading.accuracy, t: ProcessInfo.processInfo.systemUptime, error: nil)
+        }
+        syntheticTimer = timer
+        timer.resume()
+        return true
+    }
+
     func start(queue: DispatchQueue) {
         self.queue = queue
         
@@ -319,6 +365,10 @@ final class ExperimentSensorInput: MotionSessionReceiver {
         lastEventT = nil
         lastResult = nil
         valueBuffer.reset(nextIntervalStart: nil)
+        
+        if startSyntheticFeed() {
+            return
+        }
         
         switch sensorType {
         case .accelerometer:
@@ -341,23 +391,45 @@ final class ExperimentSensorInput: MotionSessionReceiver {
                 })
             
         case .gyroscope:
-            _ = motionSession.getDeviceMotion(self, interval: hardwareRate, handler: { [unowned self] (deviceMotion, error) in
-                guard let motion = deviceMotion else {
-                    return
-                }
-                
-                let rotation = motion.rotationRate
-                
-                // rad/s
-                let x = rotation.x
-                let y = rotation.y
-                let z = rotation.z
-                
-                let t = motion.timestamp
-                
-                self.ready = true
-                self.dataIn(x, y: y, z: z, abs: nil, accuracy: nil, t: t, error: error)
-                })
+            if calibrated {
+                _ = motionSession.getDeviceMotion(self, interval: hardwareRate, handler: { [unowned self] (deviceMotion, error) in
+                    guard let motion = deviceMotion else {
+                        return
+                    }
+                    
+                    let rotation = motion.rotationRate
+                    
+                    // rad/s
+                    let x = rotation.x
+                    let y = rotation.y
+                    let z = rotation.z
+                    
+                    let t = motion.timestamp
+                    
+                    self.ready = true
+                    self.dataIn(x, y: y, z: z, abs: nil, accuracy: nil, t: t, error: error)
+                    })
+            } else {
+                _ = motionSession.getGyroData(self, interval: hardwareRate, handler: { [unowned self] (data, error) in
+                    guard let gyroData = data else {
+                        return
+                    }
+                    
+                    let rotation = gyroData.rotationRate
+                    
+                    // rad/s
+                    let x = rotation.x
+                    let y = rotation.y
+                    let z = rotation.z
+                    
+                    let t = gyroData.timestamp
+                    
+                    //0 = uncalibrated raw data, as expected (like the raw magnetometer). CoreMotion reports no calibration
+                    //status for the gyroscope, so the calibrated path writes no accuracy at all
+                    self.ready = true
+                    self.dataIn(x, y: y, z: z, abs: nil, accuracy: 0.0, t: t, error: error)
+                    })
+            }
             
         case .magneticField:
             if calibrated {
@@ -367,16 +439,7 @@ final class ExperimentSensorInput: MotionSessionReceiver {
                     }
                     
                     let field = motion.magneticField.field
-                    
-                    let accuracy: Double
-                    switch motion.magneticField.accuracy {
-                    case .uncalibrated: accuracy = -1.0
-                    case .low: accuracy = 1.0
-                    case .medium: accuracy = 2.0
-                    case .high: accuracy = 3.0
-                    @unknown default:
-                        accuracy = -2.0
-                    }
+                    let accuracy = ExperimentSensorInput.accuracyValue(motion.magneticField.accuracy)
                     
                     let x = field.x
                     let y = field.y
@@ -464,10 +527,14 @@ final class ExperimentSensorInput: MotionSessionReceiver {
                 let y = self.sqrt12*(attitude.quaternion.y + attitude.quaternion.x)
                 let z = self.sqrt12*(attitude.quaternion.z + attitude.quaternion.w)
                 
+                //The attitude runs in the magnetic-north frame, so its yaw is only as good as the magnetic calibration; the
+                //same status Android reports for its rotation vector
+                let accuracy = ExperimentSensorInput.accuracyValue(motion.magneticField.accuracy)
+                
                 let t = motion.timestamp
                 
                 self.ready = true
-                self.dataIn(x, y: y, z: z, abs: w, accuracy: nil, t: t, error: error)
+                self.dataIn(x, y: y, z: z, abs: w, accuracy: accuracy, t: t, error: error)
                 })
             
         case .gravity:
@@ -503,13 +570,23 @@ final class ExperimentSensorInput: MotionSessionReceiver {
         
         ready = false
         
+        if let timer = syntheticTimer {
+            timer.cancel()
+            syntheticTimer = nil
+            return
+        }
+        
         switch sensorType {
         case .accelerometer:
             motionSession.stopAccelerometerUpdates(self)
         case .linearAcceleration:
             motionSession.stopDeviceMotionUpdates(self)
         case .gyroscope:
-            motionSession.stopDeviceMotionUpdates(self)
+            if calibrated {
+                motionSession.stopDeviceMotionUpdates(self)
+            } else {
+                motionSession.stopGyroUpdates(self)
+            }
         case .magneticField:
             if calibrated {
                 motionSession.stopDeviceMotionUpdates(self)
@@ -540,8 +617,7 @@ final class ExperimentSensorInput: MotionSessionReceiver {
             buffer.append(value)
         }
 
-        //One sample's components are written as one atomic group so a remote /get read sees all of
-        //them or none, never a partial sample (see BufferLock)
+        //One atomic group so a remote /get never sees a partial sample (see BufferLock)
         synchronizedBufferWrite([xBuffer, yBuffer, zBuffer, accuracyBuffer, tBuffer, absBuffer]) {
             tryAppend(value: x, to: xBuffer)
             tryAppend(value: y, to: yBuffer)

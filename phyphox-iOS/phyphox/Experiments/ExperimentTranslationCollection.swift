@@ -12,6 +12,9 @@ struct ExperimentTranslationCollection: Equatable {
     let translations: [String: ExperimentTranslation]
     let selectedTranslation: ExperimentTranslation?
 
+    ///Stands in for the app's language when set (tests only)
+    static var deviceLocaleOverride: Locale? = nil
+
     static func getLanguageRating(languageCode: String?) -> Int {
         guard let languageCode = languageCode, languageCode != "" else {
             return 1
@@ -42,7 +45,7 @@ struct ExperimentTranslationCollection: Equatable {
             script = ""
         }
 
-        let appLocale = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en")
+        let appLocale = deviceLocaleOverride ?? Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en")
         let currentBaseLanguage = appLocale.languageCode?.lowercased()
         let currentRegion = appLocale.regionCode?.lowercased()
         let currentScript = appLocale.scriptCode?.lowercased()
@@ -86,10 +89,13 @@ struct ExperimentTranslationCollection: Equatable {
         if let translated = selectedTranslation?.translatedStrings[string] {
             return translated
         }
+        //A [[...]] placeholder resolves to the app's common string; an unknown one is shown verbatim, as on Android
         if string.hasPrefix("[[") && string.hasSuffix("]]") {
             let start = string.index(string.startIndex, offsetBy: 2)
             let stop = string.index(string.endIndex, offsetBy: -2)
-            return localize("common_" + string[start ..< stop])
+            let key = "common_" + string[start ..< stop]
+            let resolved = localize(key)
+            return resolved == key ? string : resolved
         }
         return string
     }

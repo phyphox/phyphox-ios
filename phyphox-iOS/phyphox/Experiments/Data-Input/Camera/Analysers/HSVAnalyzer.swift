@@ -8,7 +8,6 @@
 
 import Foundation
 
-@available(iOS 14.0, *)
 class HSVAnalyzer: AnalyzingModule {
     
     var svPipeLineState: MTLComputePipelineState?
@@ -229,6 +228,11 @@ class HSVAnalyzer: AnalyzingModule {
     
     
     override func prepareWriteToBuffers(cameraSettings: CameraSettingsModel) {
+        
+        guard !selectionIsEmpty else {
+            latestResult = .nan
+            return
+        }
         
         if(mode == .Hue){
             

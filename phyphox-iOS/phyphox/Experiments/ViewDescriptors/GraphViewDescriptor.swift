@@ -12,10 +12,12 @@ struct GraphViewDescriptor: ViewDescriptor, Equatable {
     private let xLabel: String
     private let yLabel: String
     private let zLabel: String?
-    private let xUnit: String?
-    private let yUnit: String?
-    private let zUnit: String?
-    private let yxUnit: String?
+    //The axis units as parsed: a reference to a known unit or text; nil where the attribute is absent (the unit may
+    //then come from a "label (unit)" of an old file, see legacyXUnit)
+    private let xUnit: Unit?
+    private let yUnit: Unit?
+    private let zUnit: Unit?
+    private let yxUnit: Unit?
     
     let timeReference: ExperimentTimeReference
     let timeOnX: Bool
@@ -93,29 +95,66 @@ struct GraphViewDescriptor: ViewDescriptor, Equatable {
         return translation?.localizeString(zLabel ?? "") ?? zLabel ?? ""
     }
     
+    //The experiment's unit symbols
     var localizedXUnit: String {
         if legacyXUnit != nil {
             return legacyXUnit!
         }
-        return translation?.localizeString(xUnit ?? "") ?? xUnit ?? ""
+        return xUnit?.symbol ?? ""
     }
     
     var localizedYUnit: String {
         if legacyYUnit != nil {
             return legacyYUnit!
         }
-        return translation?.localizeString(yUnit ?? "") ?? yUnit ?? ""
+        return yUnit?.symbol ?? ""
     }
     
     var localizedZUnit: String {
-        return translation?.localizeString(zUnit ?? "") ?? zUnit ?? ""
+        return zUnit?.symbol ?? ""
     }
     
     var localizedYXUnit: String {
         if let yxUnit = yxUnit {
-            return translation?.localizeString(yxUnit) ?? yxUnit
+            return yxUnit.symbol
         }
         return (localizedYUnit != "" ? localizedYUnit : "") + " / " + (localizedXUnit != "" ? localizedXUnit : "")
+    }
+
+    //An explicit unitYperX, used for the slope only while both axes show their experiment units (units.md, "Slopes")
+    var hasExplicitYXUnit: Bool {
+        return yxUnit != nil
+    }
+
+    //The logical units per axis (nil for text, and for a unit taken from a legacy label); the display unit of an axis
+    //is session state of the graph module, not of the descriptor
+    var unitIdX: String? { return legacyXUnit == nil ? xUnit?.id : nil }
+    var unitIdY: String? { return legacyYUnit == nil ? yUnit?.id : nil }
+    var unitIdZ: String? { return zUnit?.id }
+
+    //The axis units as logical units, a legacy "label (unit)" as text
+    var xAxisUnit: Unit { return legacyXUnit.map { Unit.text($0) } ?? xUnit ?? .empty }
+    var yAxisUnit: Unit { return legacyYUnit.map { Unit.text($0) } ?? yUnit ?? .empty }
+
+    func unitId(axis: Int) -> String? {
+        switch axis {
+        case 0: return unitIdX
+        case 1: return unitIdY
+        default: return unitIdZ
+        }
+    }
+
+    //The axis title as it is drawn, "label (unit)", for the unit currently shown
+    func localizedXLabel(withUnit unit: String) -> String {
+        return unit != "" ? localizedXLabel + " (" + unit + ")" : localizedXLabel
+    }
+
+    func localizedYLabel(withUnit unit: String) -> String {
+        return unit != "" ? localizedYLabel + " (" + unit + ")" : localizedYLabel
+    }
+
+    func localizedZLabel(withUnit unit: String) -> String {
+        return unit != "" ? localizedZLabel + " (" + unit + ")" : localizedZLabel
     }
     
     let logX: Bool
@@ -138,7 +177,7 @@ struct GraphViewDescriptor: ViewDescriptor, Equatable {
         case hbars
         case vbars
         case map
-        case mapZ //This is only used in the remote interface to identify the third buffer for z data as the remote interface treats all axes in pairs of two
+        case mapZ //Accepted for compatibility with old files; the map style's z buffer is a separate input, not a style
     }
     
     let minX: CGFloat
@@ -171,18 +210,37 @@ struct GraphViewDescriptor: ViewDescriptor, Equatable {
 
     let mapWidth: UInt
     let colorMap: [UIColor]
+    let customColorMap: Bool //Whether the experiment set its own mapColor stops or colorMap is the default scale
     let showColorScale: Bool
     let interpolateMapColors: Bool
     
-    //Data picker configuration: slots of six (x, xcal, y, ycal, z, zcal),
-    //repeating for further picks on the same axis. A cal slot prompts the user
-    //for a value assigned to the pick written by the preceding plain slot.
+    //Data picker slots of six (x, xcal, y, ycal, z, zcal), repeating per further pick on the axis; a cal slot prompts
+    //the user for a value assigned to the preceding plain slot's pick
     struct PickOutput: Equatable {
         let label: String
         let buffer: DataBuffer
     }
     let pickLabel: String
     let pickOutputs: [PickOutput?]
+
+    ///The plot rectangle as fractions of the element's box (file format 1.21, graph.md "Fixing the plot area")
+    struct PlotArea: Equatable {
+        let left: CGFloat
+        let top: CGFloat
+        let right: CGFloat
+        let bottom: CGFloat
+    }
+
+    //The attributes as given (the remote interface receives them one by one); any one of them fixes the layout
+    let plotLeft: CGFloat?
+    let plotTop: CGFloat?
+    let plotRight: CGFloat?
+    let plotBottom: CGFloat?
+
+    var plotArea: PlotArea? {
+        guard plotLeft != nil || plotTop != nil || plotRight != nil || plotBottom != nil else { return nil }
+        return PlotArea(left: plotLeft ?? 0, top: plotTop ?? 0, right: plotRight ?? 1, bottom: plotBottom ?? 1)
+    }
 
     var localizedPickLabel: String? {
         guard !pickLabel.isEmpty else { return nil }
@@ -193,7 +251,11 @@ struct GraphViewDescriptor: ViewDescriptor, Equatable {
     let translation: ExperimentTranslationCollection?
     var visibilityBuffer: DataBuffer?
 
-    init(label: String, visibilityBuffer: DataBuffer?, translation: ExperimentTranslationCollection?, xLabel: String, yLabel: String, zLabel: String?, xUnit: String?, yUnit: String?, zUnit: String?, yxUnit: String?, timeReference: ExperimentTimeReference, timeOnX: Bool, timeOnY: Bool, systemTime: Bool, linearTime: Bool, hideTimeMarkers: Bool, xInputBuffers: [DataBuffer?], yInputBuffers: [DataBuffer], zInputBuffers: [DataBuffer?], logX: Bool, logY: Bool, logZ: Bool, xPrecision: Int, yPrecision: Int, zPrecision: Int, suppressScientificNotation: Bool, scaleMinX: ScaleMode, scaleMaxX: ScaleMode, scaleMinY: ScaleMode, scaleMaxY: ScaleMode, scaleMinZ: ScaleMode, scaleMaxZ: ScaleMode, minX: CGFloat, maxX: CGFloat, minY: CGFloat, maxY: CGFloat, minZ: CGFloat, maxZ: CGFloat, followX: Bool, aspectRatio: CGFloat, partialUpdate: Bool, history: UInt, style: [GraphViewDescriptor.GraphStyle], lineWidth: [CGFloat], color: [UIColor], mapWidth: UInt, colorMap: [UIColor], showColorScale: Bool, interpolateMapColors: Bool, pickLabel: String, pickOutputs: [PickOutput?]) {
+    init(label: String, visibilityBuffer: DataBuffer?, translation: ExperimentTranslationCollection?, xLabel: String, yLabel: String, zLabel: String?, xUnit: Unit?, yUnit: Unit?, zUnit: Unit?, yxUnit: Unit?, timeReference: ExperimentTimeReference, timeOnX: Bool, timeOnY: Bool, systemTime: Bool, linearTime: Bool, hideTimeMarkers: Bool, xInputBuffers: [DataBuffer?], yInputBuffers: [DataBuffer], zInputBuffers: [DataBuffer?], logX: Bool, logY: Bool, logZ: Bool, xPrecision: Int, yPrecision: Int, zPrecision: Int, suppressScientificNotation: Bool, scaleMinX: ScaleMode, scaleMaxX: ScaleMode, scaleMinY: ScaleMode, scaleMaxY: ScaleMode, scaleMinZ: ScaleMode, scaleMaxZ: ScaleMode, minX: CGFloat, maxX: CGFloat, minY: CGFloat, maxY: CGFloat, minZ: CGFloat, maxZ: CGFloat, followX: Bool, aspectRatio: CGFloat, partialUpdate: Bool, history: UInt, style: [GraphViewDescriptor.GraphStyle], lineWidth: [CGFloat], color: [UIColor], mapWidth: UInt, colorMap: [UIColor], showColorScale: Bool, interpolateMapColors: Bool, pickLabel: String, pickOutputs: [PickOutput?], plotLeft: CGFloat? = nil, plotTop: CGFloat? = nil, plotRight: CGFloat? = nil, plotBottom: CGFloat? = nil) {
+        self.plotLeft = plotLeft
+        self.plotTop = plotTop
+        self.plotRight = plotRight
+        self.plotBottom = plotBottom
         self.xLabel = xLabel
         self.yLabel = yLabel
         self.zLabel = zLabel
@@ -275,7 +337,8 @@ struct GraphViewDescriptor: ViewDescriptor, Equatable {
         self.color = color
 
         self.mapWidth = mapWidth
-        if colorMap.count > 1 {
+        self.customColorMap = colorMap.count > 1
+        if customColorMap {
             self.colorMap = colorMap
         } else {
             self.colorMap = [UIColor(white: 0.0, alpha: 1.0), kHighlightColor, UIColor(white: 1.0, alpha: 1.0)]
@@ -291,326 +354,111 @@ struct GraphViewDescriptor: ViewDescriptor, Equatable {
         self.pickOutputs = pickOutputs
     }
     
+    //The remote interface builds a graph from the configuration object below (phyphox-webinterface readme.md, "The graph
+    //configuration"), so there is no markup and no JavaScript to generate here
     func generateViewHTMLWithID(_ id: Int) -> String {
-        let warningText = localize("remoteColorMapWarning").replacingOccurrences(of: "\"", with: "\\\"")
-        return "<div style=\"font-size: 105%;\" class=\"graphElement\" id=\"element\(id)\"><span class=\"label\" onclick=\"toggleExclusive(\(id));\">\(localizedLabel)</span>\(style[0] == .map ? "<div class=\"warningIcon\" onclick=\"alert('\(warningText)')\"></div>" : "")<div class=\"graphBox\"><div class=\"graphRatio\" style=\"padding-top: \(100.0/aspectRatio)%\"></div><div class=\"graph\"><canvas></canvas></div></div></div>"
+        return ""
     }
-    
-    func generateDataCompleteHTMLWithID(_ id: Int) -> String {
-        var rescale = ""
-        var scaleX = ""
-        if followX && minX.isFinite && maxX.isFinite {
-            //The graph follows the data: Keep the window width given by the minX and maxX
-            //attributes, but anchor its end at the newest x value of the data, mirroring the
-            //behavior of the graph view in the app. Before any data arrives (or after the data
-            //has been cleared) the initial range from the attributes is used.
-            scaleX += "\"min\":\(minX), \"max\":\(maxX), "
-            rescale += "if (elementData[\(id)][\"datasets\"][0][\"data\"].length > 0) {"
-            rescale += "elementData[\(id)][\"graph\"].options.scales.xAxes[0].ticks.max = maxX;"
-            rescale += "elementData[\(id)][\"graph\"].options.scales.xAxes[0].ticks.min = maxX - \(maxX - minX);"
-            rescale += "}"
-        } else {
-            if scaleMinX == .fixed && minX.isFinite {
-                scaleX += "\"min\":\(minX), "
-            } else {
-                rescale += "elementData[\(id)][\"graph\"].options.scales.xAxes[0].ticks.min = minX;"
-            }
-            if scaleMaxX == .fixed && maxX.isFinite {
-                scaleX += "\"max\":\(maxX), "
-            } else {
-                rescale += "elementData[\(id)][\"graph\"].options.scales.xAxes[0].ticks.max = maxX;"
-            }
-        }
-        var scaleY = ""
-        if scaleMinY == .fixed && minY.isFinite {
-            scaleY += "\"min\":\(minY), "
-        } else {
-            rescale += "elementData[\(id)][\"graph\"].options.scales.yAxes[0].ticks.min = minY;"
-        }
-        if scaleMaxY == .fixed && maxY.isFinite {
-            scaleY += "\"max\":\(maxY), "
-        } else {
-            rescale += "elementData[\(id)][\"graph\"].options.scales.yAxes[0].ticks.max = maxY;"
-        }
-        
-        var scaleZ = ""
-        var colorScale = "["
+
+    //The buffers the remote interface polls for this graph: (y, x) pairs with nil for a missing x; a color map is y, x, z, nil
+    var webDataInputs: [DataBuffer?] {
         if style[0] == .map {
-            if scaleMinZ == .fixed && minZ.isFinite {
-                scaleZ += "minZ = \(minZ);"
-            }
-            if scaleMaxZ == .fixed && maxZ.isFinite {
-                scaleZ += "maxZ = \(maxZ);"
-            }
-            scaleZ += "elementData[\(id)][\"graph\"].logZ = \(logZ ? "true" : "false");";
-            scaleZ += "elementData[\(id)][\"graph\"].minZ = minZ;";
-            scaleZ += "elementData[\(id)][\"graph\"].maxZ = maxZ;";
-            
-            colorScale += colorMap.map{"\($0.rgbHex)"}.joined(separator: ",")
+            return [yInputBuffers[0], xInputBuffers.first ?? nil, zInputBuffers.first ?? nil, nil]
         }
-        colorScale += "]";
-        
-        let type = (style[0] == .map ? "colormap" : "scatter");
-        
-        var styleDetection = "switch (i/2) {";
-        var graphSetup = "[";
+        return (0..<yInputBuffers.count).flatMap { [yInputBuffers[$0], $0 < xInputBuffers.count ? xInputBuffers[$0] : nil] }
+    }
+
+    var webUpdateMode: String {
+        guard partialUpdate else { return "full" }
+        return style[0] == .map ? "partialXYZ" : "partial"
+    }
+
+    //The "graph" object of the view layout, key for key like Android's GraphElement.getWebGraphConfig(): every key present,
+    //null for an unset string or number, the experiment's colors as given (the interface adapts them to its bright mode)
+    func webGraphConfig() -> String {
+        func number(_ value: CGFloat) -> Double? { return value.isFinite ? Double(value) : nil }
+        func text(_ value: String) -> String? { return value.isEmpty ? nil : value }
+        func hex(_ color: UIColor) -> String { return "#" + color.webHexString }
+
+        var datasets: [WebJSON.Object] = []
         for i in 0..<yInputBuffers.count {
-            graphSetup += ("{" +
-            "type: \"\(type)\"," +
-                "showLine: \(style[i] == .dots || style[i] == .map ? "false" : "true")," +
-                    "fill: \(style[i] == .vbars || style[i] == .hbars ? "\"origin\"" : "false")," +
-                    "pointRadius: \(style[i] == .dots ? 2.0*lineWidth[i] : 0)*scaleFactor," +
-                        "pointHitRadius: \(4.0*lineWidth[i])*scaleFactor," +
-                            "pointHoverRadius: \(4.0*lineWidth[i])*scaleFactor," +
-                                "lineTension: 0," +
-                                "borderCapStyle: \"butt\"," +
-                                "borderJoinStyle: \"round\"," +
-                                "spanGaps: false," +
-                                "borderColor: adjustableColor(\"#\(color[i].hexStringValue!)\")," +
-                                "backgroundColor: adjustableColor(\"#\(color[i].hexStringValue!)\")," +
-                                "borderWidth: \(style[i] == .vbars || style[i] == .hbars ? 0.0 : lineWidth[i])*scaleFactor," +
-                                "xAxisID: \"xaxis\"," +
-                                "yAxisID: \"yaxis\"" +
-            "},")
-            
-            styleDetection += "case \(i): type = \"\(style[i])\"; lineWidth = \(lineWidth[i])*scaleFactor; break;"
+            datasets.append([
+                ("x", i < xInputBuffers.count ? xInputBuffers[i]?.name : nil),
+                ("y", yInputBuffers[i].name),
+                ("z", style[i] == .map && i < zInputBuffers.count ? zInputBuffers[i]?.name : nil),
+                ("style", style[i] == .mapZ ? GraphStyle.map.rawValue : style[i].rawValue),
+                ("lineWidth", Double(lineWidth[i])),
+                ("color", hex(color[i]))
+            ])
         }
-        if zInputBuffers.count > 0 && zInputBuffers[0] != nil {
-            graphSetup += ("{" +
-                "type: \"\(type)\"," +
-                "showLine: false," +
-                "fill: false," +
-                "pointRadius: 0," +
-                "pointHitRadius: \(4.0*lineWidth[0])*scaleFactor," +
-                "pointHoverRadius: \(4.0*lineWidth[0])*scaleFactor," +
-                "lineTension: 0," +
-                "borderCapStyle: \"butt\"," +
-                "borderJoinStyle: \"round\"," +
-                "spanGaps: false," +
-                "borderColor: adjustableColor(\"#\(color[0].hexStringValue!)\")," +
-                "backgroundColor: adjustableColor(\"#\(color[0].hexStringValue!)\")," +
-                "borderWidth: \(lineWidth[0])*scaleFactor," +
-                "xAxisID: \"xaxis\"," +
-                "yAxisID: \"yaxis\"" +
-                "},")
-            
-            styleDetection += "case 1: type = \"\(GraphStyle.mapZ)\"; lineWidth = 1.0*scaleFactor; break;"
+
+        //Slots of (value, assigned value) cycling through the x, y and z axes, see pickOutputs
+        var picks: [WebJSON.Object] = []
+        let axes = ["x", "y", "z"]
+        for i in stride(from: 0, to: pickOutputs.count, by: 2) {
+            guard let output = pickOutputs[i] else { continue }
+            let cal = i + 1 < pickOutputs.count ? pickOutputs[i + 1] : nil
+            picks.append([
+                ("axis", axes[(i / 2) % 3]),
+                ("buffer", output.buffer.name),
+                ("label", translation?.localizeString(output.label) ?? output.label),
+                ("calBuffer", cal?.buffer.name),
+                ("calLabel", cal.map { translation?.localizeString($0.label) ?? $0.label })
+            ])
         }
-        styleDetection += "}"
-        graphSetup += "],"
-        
-        let gridColor = UIColor(white: 0.6, alpha: 1.0).hexStringValue!
-        
-        return "function () {" +
-            "if (elementData[\(id)][\"datasets\"].length < 1)" +
-            "   return;" +
-            "var changed = false;" +
-            "for (var i = 0; i < elementData[\(id)][\"datasets\"].length; i++) {" +
-            "   if (elementData[\(id)][\"datasets\"][i][\"changed\"])" +
-            "       changed = true;" +
-            "}" +
-            "if (!changed)" +
-            "   return;" +
-            "var d = [];" +
-            "var minX = Number.POSITIVE_INFINITY; " +
-            "var maxX = Number.NEGATIVE_INFINITY; " +
-            "var minY = Number.POSITIVE_INFINITY; " +
-            "var maxY = Number.NEGATIVE_INFINITY; " +
-            "var minZ = Number.POSITIVE_INFINITY; " +
-            "var maxZ = Number.NEGATIVE_INFINITY; " +
-            "for (var i = 0; i < elementData[\(id)][\"datasets\"].length; i+=2) {" +
-            "   d[i/2] = [];" +
-            "   var xIndexed = ((i+1 >= elementData[\(id)][\"datasets\"].length) || elementData[\(id)][\"datasets\"][i+1][\"data\"].length == 0);" +
-            "   var type;" +
-            "   var lineWidth;" +
-                styleDetection +
-            "   if (type == \"\(GraphStyle.mapZ)\" || (type == \"\(GraphStyle.map)\" && elementData[\(id)][\"datasets\"].length < i+2)) {" +
-            "       continue;" +
-            "   }" +
-            "   var lastX = false;" +
-            "   var lastY = false;" +
-            "   var nElements = elementData[\(id)][\"datasets\"][i][\"data\"].length;" +
-            "   if (!xIndexed)" +
-            "       nElements = Math.min(nElements, elementData[\(id)][\"datasets\"][i+1][\"data\"].length);" +
-            "   if (type == \"\(GraphStyle.map)\")" +
-            "       nElements = Math.min(nElements, elementData[\(id)][\"datasets\"][i+2][\"data\"].length);" +
-            "   for (j = 0; j < nElements; j++) {" +
-            "       var x = xIndexed ? j : elementData[\(id)][\"datasets\"][i+1][\"data\"][j];" +
-            "       var y = elementData[\(id)][\"datasets\"][i][\"data\"][j];" +
-            "       if (x < minX)" +
-            "           minX = x;" +
-            "       if (x > maxX)" +
-            "           maxX = x;" +
-            "       if (y < minY)" +
-            "           minY = y;" +
-            "       if (y > maxY)" +
-            "           maxY = y;" +
-            "       if (type == \"\(GraphStyle.vbars)\") {" +
-            "           if (lastX !== false && lastY !== false) {" +
-            "               var offset = (x-lastX)*(1.0-lineWidth)/2.;" +
-            "               d[i/2][j*3+0] = {x: lastX+offset, y: lastY};" +
-            "               d[i/2][j*3+1] = {x: x-offset, y: lastY};" +
-            "               d[i/2][j*3+2] = {x: NaN, y: NaN};" +
-            "           }" +
-            "       } else if (type == \"\(GraphStyle.hbars)\") {" +
-            "           if (lastX !== false && lastY !== false) {" +
-            "               var offset = (y-lastX)*(1.0-lineWidth)/2.;" +
-            "               d[i/2][j*3+0] = {x: lastX, y: lastY+offset};" +
-            "               d[i/2][j*3+1] = {x: lastX, y: y-offset};" +
-            "               d[i/2][j*3+2] = {x: NaN, y: NaN};" +
-            "           }" +
-            "       } else if (type == \"\(GraphStyle.map)\") {" +
-            "           var z = elementData[\(id)][\"datasets\"][i+2][\"data\"][j];" +
-            "           if (z < minZ)" +
-            "               minZ = z;" +
-            "           if (z > maxZ)" +
-            "               maxZ = z;" +
-            "           d[i/2][j] = {x: x, y: y, z: z};" +
-            "       } else {" +
-            "           d[i/2][j] = {x: x, y: y};" +
-            "       }" +
-            "       lastX = x;" +
-            "       lastY = y;" +
-            "   }" +
-            
-            "}" +
-            "if (minX > maxX) {" +
-            "   minX = 0;" +
-            "   maxX = 1;" +
-            "}" +
-            "if (minY > maxY) {" +
-            "   minY = 0;" +
-            "   maxY = 1;" +
-            "}" +
-            "if (minZ > maxZ) {" +
-            "   minZ = 0;" +
-            "   maxZ = 1;" +
-            "}" +
-            
-            "if (!elementData[\(id)][\"graph\"]) {" +
-            "   var ctx = document.getElementById(\"element\(id)\").getElementsByClassName(\"graph\")[0].getElementsByTagName(\"canvas\")[0];" +
-            "   elementData[\(id)][\"graph\"] = new Chart(ctx, {" +
-            "   type: \"" + type + "\"," +
-            "   mapwidth: \(mapWidth)," +
-            "   colorscale: \(colorScale)," +
-            "   data: {datasets: " +
-                    graphSetup +
-            "   }," +
-            "   options: {" +
-            "      responsive: true, " +
-            "       maintainAspectRatio: false, " +
-            "       animation: false," +
-            "       legend: false," +
-            "       tooltips: {" +
-            "           titleFontSize: 15*scaleFactor," +
-            "           bodyFontSize: 15*scaleFactor," +
-            "           mode: \"nearest\"," +
-            "           intersect: \(style[0] == GraphStyle.map ? "false" : "true")," +
-            "           callbacks: {" +
-            "               title: function() {}," +
-            "               label: function(tooltipItem, data) {" +
-            "                   var lines = [];" +
-            "                   lines.push(data.datasets[tooltipItem.datasetIndex].data[tooltipItem.index].x + \"\(localizedXUnit)\");" +
-            "                   lines.push(data.datasets[tooltipItem.datasetIndex].data[tooltipItem.index].y + \"\(localizedYUnit)\");" +
-                                (style[0] == GraphStyle.map ? "lines.push(data.datasets[tooltipItem.datasetIndex].data[tooltipItem.index].z + \"\(localizedZUnit)\");" : "") +
-            "                   return lines;" +
-            "               }" +
-            "           }" +
-            "       }," +
-                "   hover: {" +
-                "       mode: \"nearest\"," +
-                "       intersect: \(style[0] == GraphStyle.map ? "false" : "true")," +
-                "   }, " +
-                "   scales: {" +
-                "       xAxes: [{" +
-                "           id: \"xaxis\"," +
-                "           type: \"\(logX && !(style[0] == GraphStyle.map) ? "logarithmic" : "linear")\"," +
-                "           position: \"bottom\"," +
-                "           gridLines: {" +
-                "               color: adjustableColor(\"#\(gridColor)\")," +
-                "               zeroLineColor: adjustableColor(\"#\(gridColor)\")," +
-                "               tickMarkLength: 0," +
-                "           }," +
-                "           scaleLabel: {" +
-                "               display: true," +
-                "               labelString: \"\(localizedXLabelWithUnit)\"," +
-                "               fontColor: adjustableColor(\"#ffffff\")," +
-                "               fontSize: 15*scaleFactor," +
-                "               padding: 0, " +
-                "           }," +
-                "           ticks: {" +
-                "               fontColor: adjustableColor(\"#ffffff\")," +
-                "               fontSize: 15*scaleFactor," +
-                "               padding: 3*scaleFactor, " +
-                "               autoSkip: true," +
-                "               maxTicksLimit: 10," +
-                "               maxRotation: 0," +
-                                scaleX +
-                "           }," +
-                "           afterBuildTicks: filterEdgeTicks" +
-                "       }]," +
-                "       yAxes: [{" +
-                "           id: \"yaxis\"," +
-                "           type: \"\(logX && !(style[0] == GraphStyle.map) ? "logarithmic" : "linear")\"," +
-                "           position: \"bottom\"," +
-                "           gridLines: {" +
-                "               color: adjustableColor(\"#"+gridColor+"\")," +
-                "               zeroLineColor: adjustableColor(\"#"+gridColor+"\")," +
-                "               tickMarkLength: 0," +
-                "           }," +
-                "           scaleLabel: {" +
-                "               display: true," +
-                "               labelString: \"\(localizedYLabelWithUnit)\"," +
-                "               fontColor: adjustableColor(\"#ffffff\")," +
-                "               fontSize: 15*scaleFactor," +
-                "               padding: 3*scaleFactor, " +
-                "           }," +
-                "           ticks: {" +
-                "               fontColor: adjustableColor(\"#ffffff\")," +
-                "               fontSize: 15*scaleFactor," +
-                "               padding: 3*scaleFactor, " +
-                "               autoSkip: true," +
-                "               maxTicksLimit: 7," +
-                                scaleY +
-                "           }," +
-                "           afterBuildTicks: filterEdgeTicks" +
-                "       }]," +
-                "   }" +
-                "}" +
-            "});" +
-            "}" +
-            "for (var i = 0; i < elementData[\(id)][\"datasets\"].length; i+=2) {" +
-            "   elementData[\(id)][\"graph\"].data.datasets[i/2].data = d[i/2];" +
-            "}" +
-            scaleZ +
-            rescale +
-            "elementData[\(id)][\"graph\"].update();" +
-        "}";
+
+        var config: WebJSON.Object = [
+            ("aspectRatio", Double(aspectRatio)),
+            ("labelX", text(localizedXLabel)),
+            ("labelY", text(localizedYLabel)),
+            ("labelZ", text(localizedZLabel)),
+            ("unitX", text(localizedXUnit)),
+            ("unitY", text(localizedYUnit)),
+            ("unitZ", text(localizedZUnit)),
+            ("unitYX", yxUnit?.symbol),
+            //The unit texts are the experiment's symbols; the ids let the interface convert (units.md)
+            ("unitIdX", unitIdX),
+            ("unitIdY", unitIdY),
+            ("unitIdZ", unitIdZ),
+            ("logX", logX),
+            ("logY", logY),
+            ("logZ", logZ),
+            ("xPrecision", xPrecision),
+            ("yPrecision", yPrecision),
+            ("zPrecision", zPrecision),
+            ("suppressScientificNotation", suppressScientificNotation),
+            ("timeOnX", timeOnX),
+            ("timeOnY", timeOnY),
+            ("systemTime", systemTime),
+            ("linearTime", linearTime),
+            ("scaleMinX", scaleMinX.rawValue),
+            ("scaleMaxX", scaleMaxX.rawValue),
+            ("scaleMinY", scaleMinY.rawValue),
+            ("scaleMaxY", scaleMaxY.rawValue),
+            ("scaleMinZ", scaleMinZ.rawValue),
+            ("scaleMaxZ", scaleMaxZ.rawValue),
+            ("minX", number(minX)),
+            ("maxX", number(maxX)),
+            ("minY", number(minY)),
+            ("maxY", number(maxY)),
+            ("minZ", number(minZ)),
+            ("maxZ", number(maxZ)),
+            ("followX", followX),
+            ("partialUpdate", partialUpdate),
+            ("mapWidth", Int(mapWidth)),
+            ("plotLeft", plotLeft.flatMap(number)),
+            ("plotTop", plotTop.flatMap(number)),
+            ("plotRight", plotRight.flatMap(number)),
+            ("plotBottom", plotBottom.flatMap(number)),
+            ("showColorScale", showColorScale),
+            ("interpolateMapColors", interpolateMapColors)
+        ]
+        if customColorMap {
+            config.append(("colorScale", colorMap.map(hex)))
+        }
+        config.append(("datasets", datasets))
+        config.append(("pickLabel", localizedPickLabel))
+        config.append(("pickOutputs", picks))
+        return WebJSON.encode(config)
     }
-    
-    func setDataHTMLWithID(_ id: Int) -> String {
-        var code = "function (data) {"
-        code +=    "     elementData[\(id)][\"datasets\"] = [];"
-        var inputs: [DataBuffer?] = []
-        if (style[0] == .map) {
-            inputs = [yInputBuffers[0], xInputBuffers[0], zInputBuffers[0], nil]
-        } else {
-            for i in 0..<yInputBuffers.count {
-                inputs.append(yInputBuffers[i])
-                inputs.append(xInputBuffers[i])
-            }
-        }
-        for (i, input) in inputs.enumerated() {
-            if let input = input {
-                let bufferName = input.name.replacingOccurrences(of: "\"", with: "\\\"")
-                code += "if (!data.hasOwnProperty(\"\(bufferName)\"))"
-                code += "    return;"
-                code += "elementData[\(id)][\"datasets\"][\(i)] = data[\"\(bufferName)\"];"
-            }
-        }
-        code += "}"
-        
-        return code
-    }
-    
 }

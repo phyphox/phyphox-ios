@@ -36,6 +36,11 @@ final class ExperimentManager {
         guard let source = experiment.source else { return }
         print("Deleting " + source.absoluteString + "...")
         try FileManager.default.removeItem(at: source)
+        //A saved state is one folder, resources included; there is no CRC32 resource folder to remove
+        if experiment.isSavedState {
+            reloadUserExperiments()
+            return
+        }
         do {
             if let resFolder = experiment.resourceFolder {
                 print("Deleting " + resFolder.absoluteString + "...")
@@ -52,17 +57,24 @@ final class ExperimentManager {
     func renameExperiment(_ experiment: Experiment, newTitle: String) throws {
         guard let source = experiment.source else { return }
         print("Renaming experiment in \(source)")
+        if experiment.isSavedState {
+            //Only meta/state.csv changes; the experiment file and its CRC32 stay as they are
+            try SavedState.rename(folder: source, title: newTitle)
+            reloadUserExperiments()
+            return
+        }
         let oldResFolder = experiment.resourceFolder
         try LegacyStateSerializer.renameStateFile(customTitle: newTitle, file: source)
-        if let oldResFolder = oldResFolder, let inputStream = InputStream(url: source) {
+        //The file is renamed from here on, so the list has to show it even if moving the resource folder fails
+        defer { reloadUserExperiments() }
+        //Most legacy states reference no resources, so their CRC32 folder (and often Experiments itself) does not exist
+        if let oldResFolder = oldResFolder, FileManager.default.fileExists(atPath: oldResFolder.path), let inputStream = InputStream(url: source) {
             let newCRC32 = CRC32InputStream(inputStream).crcValue
             let newResFolder = customExperimentsURL.appendingPathComponent(String(newCRC32, radix: 16))
 
             print("Also renaming resource folder from \(oldResFolder.lastPathComponent) to \(newResFolder.lastPathComponent)")
             try FileManager.default.moveItem(at: oldResFolder, to: newResFolder)
         }
-        reloadUserExperiments()
-        
     }
 
     let filteredServices: [String] = [CBUUID(string: "0x1812").uuid128String]
@@ -91,12 +103,8 @@ final class ExperimentManager {
                     continue
                 }
                 if let dev = experiment.bluetoothDevices.first {
-                    if let name = dev.deviceName, name != "" {
-                        if let deviceName = deviceName {
-                            if !deviceName.contains(name) {
-                                continue
-                            }
-                        } else {
+                    if !dev.nameFilter.isEmpty {
+                        guard let deviceName = deviceName, dev.nameFilter.matches(deviceName) else {
                             continue
                         }
                     }
@@ -311,7 +319,8 @@ final class ExperimentManager {
             return false
         }
         for collection in experimentCollections {
-            for experiment in collection.experiments {
+            //A saved state's experiment file is byte-identical to the plain experiment, which is not in the collection for that
+            for experiment in collection.experiments where !experiment.experiment.isSavedState {
                 if experiment.experiment.crc32 == crc32 {
                     return true
                 }

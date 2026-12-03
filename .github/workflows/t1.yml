@@ -110,22 +110,30 @@ jobs:
 
   # phyphox-test: translations-ui
   # phyphox-test: remote-contract-t1
+  # phyphox-test: webinterface-served-t1
   languages-1:
     needs: build
     runs-on: macos-latest
     timeout-minutes: 45
     steps:
+      # With the submodules: the web interface's own test suite lives in phyphox-webinterface
       - uses: actions/checkout@v5
         with:
           path: phyphox-ios
+          submodules: true
 
       - id: prepare
         uses: ./phyphox-ios/.github/actions/t1-prepare
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
 
       - name: Test dependencies
         run: |
           set -euo pipefail
           pip3 install --break-system-packages pyyaml jsonschema
+          cd phyphox-ios/phyphox-webinterface/test && npm ci
 
       - name: Half of the shipped languages
         run: |
@@ -143,7 +151,9 @@ jobs:
           xcodebuild test-without-building -xctestrun "${{ steps.prepare.outputs.xctestrun }}" \
             -destination "id=${{ steps.prepare.outputs.udid }}" \
             -resultBundlePath "$GITHUB_WORKSPACE/t1-diagnostics/languages-1-2.xcresult" \
-            -only-testing:phyphoxUITests/TranslationsUITests
+            -only-testing:phyphoxUITests/AAWarmUpTests \
+            -only-testing:phyphoxUITests/TranslationsUITests 2>&1 \
+            | python3 phyphox-ios/.github/scripts/xctest_progress.py "Languages, shard 1/2" t1-diagnostics/languages-1-2.log
 
       - name: Remote interface contract test
         run: |
@@ -168,12 +178,47 @@ jobs:
           python3 phyphox-docs/tools/contract_test.py --ios "$BASE" --allow-control
           xcrun simctl terminate "$UDID" "$BUNDLE" || true
 
+      # phyphox-test: webinterface-served-t1
+      - name: Web interface tests against the app
+        run: |
+          set -euo pipefail
+          UDID="${{ steps.prepare.outputs.udid }}"
+          BASE="http://127.0.0.1:$PORT"
+          TEST="$GITHUB_WORKSPACE/phyphox-ios/phyphox-webinterface/test"
+          mkdir -p t1-diagnostics
+          # The web interface's browser suite against the page the app really serves: the graph
+          # JSON, the translated strings, the picker's writes into real buffers. The suite's mock
+          # server only provides the fixture experiment here; the app fetches it from the host,
+          # and the simulator shares the host's loopback, so no port forward is needed. The
+          # fixture measures the accelerometer, which the simulator lacks: -phyphoxSyntheticSensors
+          # stands in with a constant reading, the way the emulator's virtual sensors do on Android.
+          node "$TEST/mock_server.js" 8081 > t1-diagnostics/mock-server.log 2>&1 &
+          MOCK=$!
+          # The app fetches the fixture right after launch and shows an error if nothing listens yet
+          for i in $(seq 30); do
+            curl -fs -m 2 "http://127.0.0.1:8081/fixtures/webgraphs.phyphox" >/dev/null && break
+            sleep 1
+          done
+          xcrun simctl launch --terminate-running-process "$UDID" "$BUNDLE" \
+            -phyphoxUrl "phyphox://127.0.0.1:8081/fixtures/webgraphs.phyphox" -phyphoxAutoConfirm \
+            -phyphoxSyntheticSensors -phyphoxRemote -phyphoxRemotePort "$PORT"
+          for i in $(seq 30); do
+            curl -fs -m 2 "$BASE/config" >/dev/null && break
+            sleep 1
+          done
+          curl -fs -m 5 "$BASE/config" >/dev/null
+          (cd "$TEST" && PHYPHOX_URL="$BASE/" npm test 2>&1 | tee "$GITHUB_WORKSPACE/t1-diagnostics/webinterface-served.log")
+          xcrun simctl terminate "$UDID" "$BUNDLE" || true
+          kill "$MOCK" || true
+
       - name: Diagnostics
         if: failure()
         run: bash phyphox-ios/.github/scripts/t1_diagnostics.sh "${{ steps.prepare.outputs.udid }}"
 
       - uses: actions/upload-artifact@v4
         if: always()
+        # Diagnostics only: an upload timeout must not fail a job whose tests passed
+        continue-on-error: true
         with:
           name: t1-results-languages-1
           path: t1-diagnostics/
@@ -218,7 +263,9 @@ jobs:
           xcodebuild test-without-building -xctestrun "${{ steps.prepare.outputs.xctestrun }}" \
             -destination "id=${{ steps.prepare.outputs.udid }}" \
             -resultBundlePath "$GITHUB_WORKSPACE/t1-diagnostics/languages-2-2.xcresult" \
-            -only-testing:phyphoxUITests/TranslationsUITests
+            -only-testing:phyphoxUITests/AAWarmUpTests \
+            -only-testing:phyphoxUITests/TranslationsUITests 2>&1 \
+            | python3 phyphox-ios/.github/scripts/xctest_progress.py "Languages, shard 2/2" t1-diagnostics/languages-2-2.log
 
       - name: Network fixtures
         run: |
@@ -249,7 +296,8 @@ jobs:
           xcodebuild test-without-building -xctestrun "${{ steps.prepare.outputs.xctestrun }}" \
             -destination "id=${{ steps.prepare.outputs.udid }}" \
             -resultBundlePath "$GITHUB_WORKSPACE/t1-diagnostics/graph-goldens.xcresult" \
-            -only-testing:phyphoxTests/GraphSnapshotTests
+            -only-testing:phyphoxTests/GraphSnapshotTests 2>&1 \
+            | python3 phyphox-ios/.github/scripts/xctest_progress.py "Graph goldens" t1-diagnostics/graph-goldens.log
 
       - name: Diagnostics
         if: failure()
@@ -257,6 +305,8 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         if: always()
+        # Diagnostics only: an upload timeout must not fail a job whose tests passed
+        continue-on-error: true
         with:
           name: t1-results-languages-2
           path: t1-diagnostics/
@@ -296,9 +346,12 @@ jobs:
           xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
           # -u: unbuffered, so each experiment is timestamped in the step log as it happens
           # instead of the whole sweep arriving at once when the pipe is flushed
+          STATUS=0
           python3 -u phyphox-docs/tools/t1_experiments.py --platform ios --serial "$UDID" \
             --port "$PORT" --collection "$GITHUB_WORKSPACE/phyphox-ios/phyphox-experiments" \
-            --shard 1/2 --out t1-experiments-1-2.json
+            --shard 1/2 --out t1-experiments-1-2.json || STATUS=$?
+          python3 phyphox-ios/.github/scripts/t1_experiments_summary.py "Experiments, shard 1/2" t1-experiments-1-2.json
+          exit $STATUS
 
       - name: What the switches bypass, and the accessibility audit
         run: |
@@ -307,8 +360,10 @@ jobs:
           xcrun simctl terminate "${{ steps.prepare.outputs.udid }}" "$BUNDLE" >/dev/null 2>&1 || true
           xcodebuild test-without-building -xctestrun "${{ steps.prepare.outputs.xctestrun }}" \
             -destination "id=${{ steps.prepare.outputs.udid }}" \
+            -only-testing:phyphoxUITests/AAWarmUpTests \
             -only-testing:phyphoxUITests/SwitchBypassedUITests \
-            -only-testing:phyphoxUITests/AccessibilitySmokeTests
+            -only-testing:phyphoxUITests/AccessibilitySmokeTests 2>&1 \
+            | python3 phyphox-ios/.github/scripts/xctest_progress.py "Switch bypass and accessibility" t1-diagnostics/switches-accessibility.log
 
       - name: Diagnostics
         if: failure()
@@ -316,6 +371,8 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         if: always()
+        # Diagnostics only: an upload timeout must not fail a job whose tests passed
+        continue-on-error: true
         with:
           name: t1-results-experiments-1
           path: |
@@ -357,9 +414,12 @@ jobs:
           xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
           # -u: unbuffered, so each experiment is timestamped in the step log as it happens
           # instead of the whole sweep arriving at once when the pipe is flushed
+          STATUS=0
           python3 -u phyphox-docs/tools/t1_experiments.py --platform ios --serial "$UDID" \
             --port "$PORT" --collection "$GITHUB_WORKSPACE/phyphox-ios/phyphox-experiments" \
-            --shard 2/2 --out t1-experiments-2-2.json
+            --shard 2/2 --out t1-experiments-2-2.json || STATUS=$?
+          python3 phyphox-ios/.github/scripts/t1_experiments_summary.py "Experiments, shard 2/2" t1-experiments-2-2.json
+          exit $STATUS
 
       - name: Chrome and the view elements
         run: |
@@ -368,8 +428,11 @@ jobs:
           xcrun simctl terminate "${{ steps.prepare.outputs.udid }}" "$BUNDLE" >/dev/null 2>&1 || true
           xcodebuild test-without-building -xctestrun "${{ steps.prepare.outputs.xctestrun }}" \
             -destination "id=${{ steps.prepare.outputs.udid }}" \
+            -only-testing:phyphoxUITests/AAWarmUpTests \
             -only-testing:phyphoxUITests/AppChromeTests \
-            -only-testing:phyphoxUITests/ViewBehaviorTests
+            -only-testing:phyphoxUITests/ViewBehaviorTests \
+            -only-testing:phyphoxUITests/GraphInteractionTests 2>&1 \
+            | python3 phyphox-ios/.github/scripts/xctest_progress.py "Chrome and view elements" t1-diagnostics/chrome-views.log
 
       - name: Diagnostics
         if: failure()
@@ -377,6 +440,8 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         if: always()
+        # Diagnostics only: an upload timeout must not fail a job whose tests passed
+        continue-on-error: true
         with:
           name: t1-results-experiments-2
           path: |
@@ -386,6 +451,7 @@ jobs:
 
   # phyphox-test: lifecycle
   # phyphox-test: save-to-collection
+  # phyphox-test: saved-state-collection
   # phyphox-test: app-chrome
   interaction:
     needs: build
@@ -402,12 +468,15 @@ jobs:
       - name: Interruptions and saving to the collection
         run: |
           set -euo pipefail
-          # What an interruption does to a run, and saving a container the app opened
+          # What an interruption does to a run, saving a container the app opened, and the saved-state flow
           xcrun simctl terminate "${{ steps.prepare.outputs.udid }}" "$BUNDLE" >/dev/null 2>&1 || true
           xcodebuild test-without-building -xctestrun "${{ steps.prepare.outputs.xctestrun }}" \
             -destination "id=${{ steps.prepare.outputs.udid }}" \
+            -only-testing:phyphoxUITests/AAWarmUpTests \
             -only-testing:phyphoxUITests/LifecycleTests \
-            -only-testing:phyphoxUITests/SaveToCollectionTests
+            -only-testing:phyphoxUITests/SaveToCollectionTests \
+            -only-testing:phyphoxUITests/SavedStateCollectionTests 2>&1 \
+            | python3 phyphox-ios/.github/scripts/xctest_progress.py "Interaction, phone" t1-diagnostics/interaction-phone.log
 
       - name: App chrome on a tablet
         run: |
@@ -428,8 +497,43 @@ jobs:
           fi
           xcrun simctl install "$IPAD" "$GITHUB_WORKSPACE/dd/Build/Products/Debug-iphonesimulator/phyphox.app"
           xcrun simctl privacy "$IPAD" grant all "$BUNDLE" || true
+          # Installing on a struggling device took 5.4 minutes once (run 33388729717), and the
+          # device was gone by the end of it - xcodebuild then listed no simulator at all and the
+          # job failed on a runner problem rather than on the app. The tablet is the optional half
+          # of this job, so a device that does not survive its own setup skips the tests it was
+          # for.
+          if ! xcrun simctl list devices | grep -q "$IPAD.*Booted"; then
+            echo "::warning::the iPad simulator was lost while the app was installed - tablet layouts not covered"
+            exit 0
+          fi
+          # The same warm-up the preparation gives the phone (see t1-prepare): the first launch
+          # of a freshly installed app on a freshly booted device is the slow one, and on the
+          # tablet it comes right after a boot that has just starved the runner. Run 33595623632
+          # lost that first launch to XCUITest's timeout, the next test then attached to the
+          # late arrival of the previous one, and the third spent a minute failing to terminate
+          # it - four failures from one slow start. So the app is launched here once, with an
+          # experiment so that remote access can say when it is really up. Its own port: the
+          # simulators share the host's loopback, and a phone-side leftover on 8080 must not
+          # answer for the tablet.
+          WARMUP_PORT=8085
+          xcrun simctl launch "$IPAD" "$BUNDLE" \
+            -phyphoxUrl "phyphox://asset=tone_generator.phyphox" -phyphoxAutoConfirm \
+            -phyphoxRemote -phyphoxRemotePort "$WARMUP_PORT" >/dev/null 2>&1 || true
+          for i in $(seq 120); do
+            curl -fs -m 2 "http://127.0.0.1:$WARMUP_PORT/config" >/dev/null && break
+            sleep 1
+          done
+          if curl -fs -m 5 "http://127.0.0.1:$WARMUP_PORT/config" >/dev/null; then
+            echo "the app is up on the tablet after $i s"
+          else
+            # Not fatal: what matters is that the tests get a warm app, and a genuinely broken
+            # launch fails them loudly enough
+            echo "::warning::the tablet warm-up launch did not answer within 120 s"
+          fi
+          xcrun simctl terminate "$IPAD" "$BUNDLE" >/dev/null 2>&1 || true
           xcodebuild test-without-building -xctestrun "${{ steps.prepare.outputs.xctestrun }}" \
-            -destination "id=$IPAD" -only-testing:phyphoxUITests/AppChromeTests
+            -destination "id=$IPAD" -only-testing:phyphoxUITests/AAWarmUpTests -only-testing:phyphoxUITests/AppChromeTests 2>&1 \
+            | python3 phyphox-ios/.github/scripts/xctest_progress.py "App chrome, tablet" t1-diagnostics/interaction-tablet.log
 
       - name: Diagnostics
         if: failure()
@@ -437,6 +541,8 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         if: always()
+        # Diagnostics only: an upload timeout must not fail a job whose tests passed
+        continue-on-error: true
         with:
           name: t1-results-interaction
           path: t1-diagnostics/

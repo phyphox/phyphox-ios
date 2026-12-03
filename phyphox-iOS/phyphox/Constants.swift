@@ -75,12 +75,9 @@ let shutterSpeeds : [CMTime] = [
 
 let iso = [25, 50, 100, 200, 400, 800, 1600, 3200, 6400, 12800, 25600, 51200]
 
-//A colour from an experiment file is either a named phyphox colour (case-insensitive) or exactly
-//six hex digits, optionally prefixed with "#" - anything else is nil, which the serialization
-//handlers treat as an error rather than falling back to a default (color-invalid-value in
-//phyphox-docs, matching Android's RGB.fromPhyphoxStringStrict). The explicit hex check keeps the
-//lenient NSScanner in UIColor+Expanded (any digit count, trailing garbage ignored) out of the
-//file format.
+//A named phyphox colour (case-insensitive), exactly six hex digits RRGGBB or, from file format 1.21, eight hex digits
+//RRGGBBAA, each with optional "#"; else nil, which the handlers treat as an error (phyphox-docs color-invalid-value,
+//Android RGB.fromPhyphoxStringStrict). Keeps the lenient NSScanner out.
 func mapColorString(_ string: String?) -> UIColor? {
     guard let colorString = string else {
         return nil
@@ -91,10 +88,12 @@ func mapColorString(_ string: String?) -> UIColor? {
     }
 
     let hex = colorString.hasPrefix("#") ? String(colorString.dropFirst()) : colorString
-    guard hex.count == 6, hex.allSatisfy({ $0.isASCII && $0.isHexDigit }) else {
+    guard hex.count == 6 || hex.count == 8, hex.allSatisfy({ $0.isASCII && $0.isHexDigit }), let value = UInt32(hex, radix: 16) else {
         return nil
     }
-    return UIColor(hexString: hex)
+    let rgb = hex.count == 8 ? value >> 8 : value
+    let alpha = hex.count == 8 ? CGFloat(value & 0xff) / 255.0 : 1.0
+    return UIColor(red: CGFloat((rgb >> 16) & 0xff) / 255.0, green: CGFloat((rgb >> 8) & 0xff) / 255.0, blue: CGFloat(rgb & 0xff) / 255.0, alpha: alpha)
 }
 
 /**
@@ -155,21 +154,18 @@ func measure(label: String? = nil, closure: () -> Void) {
 }
 #endif
 
-func queryDictionary(_ query: String) -> [String: String] {
-    var dict = [String: String]()
-    
-    for item in query.components(separatedBy: "&") {
-        let c = item.components(separatedBy: "=")
-        
-        if c.count > 1 {
-            dict[c.first!] = c.last!
-        }
-        else {
-            dict[c.first!] = ""
-        }
+extension String {
+    //A resource name from an untrusted experiment file: no path component may leave the resource folder
+    var isSafeResourceName: Bool {
+        return !components(separatedBy: "/").contains("..")
     }
-    
-    return dict
+
+    var xmlEscaped: String {
+        return replacingOccurrences(of: "&", with: "&amp;")
+            .replacingOccurrences(of: "<", with: "&lt;")
+            .replacingOccurrences(of: ">", with: "&gt;")
+            .replacingOccurrences(of: "\"", with: "&quot;")
+    }
 }
 
 extension Notification.Name {

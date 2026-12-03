@@ -77,6 +77,7 @@
 		6B612FFB207F6FF3001DA8D9 /* ViewsElementHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B612FFA207F6FF3001DA8D9 /* ViewsElementHandler.swift */; };
 		6B612FFD207F70D9001DA8D9 /* ExperimentAnalysisFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B612FFC207F70D9001DA8D9 /* ExperimentAnalysisFactory.swift */; };
 		6B6319651C48207D0038BE22 /* ExperimentViewModuleFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B6319641C48207D0038BE22 /* ExperimentViewModuleFactory.swift */; };
+		8A5A0163000000000000AA73 /* UnitDialog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A0162000000000000AA72 /* UnitDialog.swift */; };
 		6B6319681C48457B0038BE22 /* CollectionViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B6319671C48457B0038BE22 /* CollectionViewController.swift */; };
 		6B63196A1C4849900038BE22 /* CollectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B6319691C4849900038BE22 /* CollectionView.swift */; };
 		6B63199B1C4969DA0038BE22 /* MainNavigationBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B63199A1C4969DA0038BE22 /* MainNavigationBar.swift */; };
@@ -155,7 +156,6 @@
 		6BFE372C20442AB400301CA3 /* KeyboardTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BFE372B20442AB400301CA3 /* KeyboardTracker.swift */; };
 		860E13F32B514703008FAFC6 /* GCDWebServer in Frameworks */ = {isa = PBXBuildFile; productRef = 860E13F22B514703008FAFC6 /* GCDWebServer */; };
 		860E13F62E42AA0100000003 /* ZIPFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = 860E13F52E42AA0100000002 /* ZIPFoundation */; };
-		8A5A0001000000000000AA01 /* SnapshotTesting in Frameworks */ = {isa = PBXBuildFile; productRef = 8A5A0002000000000000AA02 /* SnapshotTesting */; };
 		86147C122D78EC03008BAAD2 /* CameraGUIShader.metal in Sources */ = {isa = PBXBuildFile; fileRef = 86147C112D78EBFA008BAAD2 /* CameraGUIShader.metal */; };
 		86147C192D78FB80008BAAD2 /* MovingAverageAnalysis.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86147C182D78FB80008BAAD2 /* MovingAverageAnalysis.swift */; };
 		8640FE6B2BAA3B7E006D7973 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8640FE692BAA3AD0006D7973 /* SwiftUI.framework */; settings = {ATTRIBUTES = (Weak, ); }; };
@@ -167,7 +167,21 @@
 		86E751FF2CC2539D00E9E9C8 /* ImageViewDescriptor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86E751FE2CC2539D00E9E9C8 /* ImageViewDescriptor.swift */; };
 		86E752092CC254AD00E9E9C8 /* CameraPreviewRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86E752082CC254AD00E9E9C8 /* CameraPreviewRenderer.swift */; };
 		86E7520D2CC254E500E9E9C8 /* ExperimentImageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86E7520C2CC254E500E9E9C8 /* ExperimentImageView.swift */; };
-		86E752132CC2552600E9E9C8 /* LumaAnalyzer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86E752102CC2552600E9E9C8 /* LumaAnalyzer.swift */; };
+		8A5A0149000000000000AA59 /* ColorAlphaTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A0148000000000000AA58 /* ColorAlphaTests.swift */; };
+		8A5A0167000000000000AA77 /* UnitConversionDisplayTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A0166000000000000AA76 /* UnitConversionDisplayTests.swift */; };
+		8A5A0165000000000000AA75 /* UnitReferenceParseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A0164000000000000AA74 /* UnitReferenceParseTests.swift */; };
+		8A5A0147000000000000AA57 /* ViewGroupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A0146000000000000AA56 /* ViewGroupTests.swift */; };
+		8A5A019D000000000000AAAD /* ScaleUnitsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A019C000000000000AAAC /* ScaleUnitsTests.swift */; };
+		8A5A019B000000000000AAAB /* ViewDrawingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A019A000000000000AAAA /* ViewDrawingTests.swift */; };
+		8A5A0199000000000000AAA9 /* ExperimentScaleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A0198000000000000AAA8 /* ExperimentScaleView.swift */; };
+		8A5A0197000000000000AAA7 /* ExperimentGeometryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A0196000000000000AAA6 /* ExperimentGeometryView.swift */; };
+		8A5A0195000000000000AAA5 /* DrawingBoxView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A0194000000000000AAA4 /* DrawingBoxView.swift */; };
+		8A5A0193000000000000AAA3 /* DrawingViewDescriptors.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A0192000000000000AAA2 /* DrawingViewDescriptors.swift */; };
+		8A5A0191000000000000AAA1 /* DrawingViewElementHandlers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A0190000000000000AAA0 /* DrawingViewElementHandlers.swift */; };
+		8A5A0171000000000000AA81 /* CameraAnalyzerMathTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A0170000000000000AA80 /* CameraAnalyzerMathTests.swift */; };
+		8A5A0145000000000000AA55 /* ExperimentGroupViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A0144000000000000AA54 /* ExperimentGroupViews.swift */; };
+		8A5A0143000000000000AA53 /* GroupViewDescriptors.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A0142000000000000AA52 /* GroupViewDescriptors.swift */; };
+		8A5A0141000000000000AA51 /* ViewGroupElementHandlers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A0140000000000000AA50 /* ViewGroupElementHandlers.swift */; };
 		86E752142CC2552600E9E9C8 /* HSVAnalyzer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86E7520F2CC2552600E9E9C8 /* HSVAnalyzer.swift */; };
 		86E752152CC2552600E9E9C8 /* LuminanceAnalyzer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86E752112CC2552600E9E9C8 /* LuminanceAnalyzer.swift */; };
 		86E752162CC2552600E9E9C8 /* AnalyzingModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86E7520E2CC2552600E9E9C8 /* AnalyzingModule.swift */; };
@@ -175,6 +189,26 @@
 		86E7521A2CC2556700E9E9C8 /* EventStreamAnalysis.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86E752172CC2556700E9E9C8 /* EventStreamAnalysis.swift */; };
 		86E7521C2CC255A300E9E9C8 /* ImageViewElementHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86E7521B2CC255A300E9E9C8 /* ImageViewElementHandler.swift */; };
 		86F38FD02BA4A66700C2D643 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 86F38FCF2BA4A66700C2D643 /* PrivacyInfo.xcprivacy */; };
+		8A5A0001000000000000AA01 /* SnapshotTesting in Frameworks */ = {isa = PBXBuildFile; productRef = 8A5A0002000000000000AA02 /* SnapshotTesting */; };
+		8A5A0005000000000000AA05 /* ViewSnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A0004000000000000AA04 /* ViewSnapshotTests.swift */; };
+		8A5A0007000000000000AA07 /* GraphSnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A0006000000000000AA06 /* GraphSnapshotTests.swift */; };
+		8A5A0009000000000000AA09 /* GraphEmptyStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A0008000000000000AA08 /* GraphEmptyStateTests.swift */; };
+		8A5A000B000000000000AA0B /* GraphFollowXTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A000A000000000000AA0A /* GraphFollowXTests.swift */; };
+		8A5A000D000000000000AA0D /* GraphTicLabelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A000C000000000000AA0C /* GraphTicLabelTests.swift */; };
+		8A5A010C000000000000AA1C /* ViewBehaviorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A010B000000000000AA1B /* ViewBehaviorTests.swift */; };
+		8A5A0110000000000000AA20 /* AppChromeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A010F000000000000AA1F /* AppChromeTests.swift */; };
+		8A5A0112000000000000AA22 /* LifecycleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A0111000000000000AA21 /* LifecycleTests.swift */; };
+		8A5A0114000000000000AA24 /* AccessibilitySmokeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A0113000000000000AA23 /* AccessibilitySmokeTests.swift */; };
+		8A5A0116000000000000AA26 /* SwitchBypassedUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A0115000000000000AA25 /* SwitchBypassedUITests.swift */; };
+		8A5A0118000000000000AA28 /* TranslationsBuildTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A0117000000000000AA27 /* TranslationsBuildTests.swift */; };
+		8A5A0151000000000000AA61 /* TranslationSelectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A0150000000000000AA60 /* TranslationSelectionTests.swift */; };
+		8A5A011A000000000000AA2A /* TranslationsUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A0119000000000000AA29 /* TranslationsUITests.swift */; };
+		8A5A011C000000000000AA2C /* SaveToCollectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A011B000000000000AA2B /* SaveToCollectionTests.swift */; };
+		8A5A0121000000000000AA31 /* HttpResultRaceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A0122000000000000AA32 /* HttpResultRaceTests.swift */; };
+		D0E1F0A1000000000000BB01 /* ExperimentDownloadErrorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0E1F0A2000000000000BB02 /* ExperimentDownloadErrorTests.swift */; };
+		8A5A0131000000000000AA41 /* AAWarmUpTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A0130000000000000AA40 /* AAWarmUpTests.swift */; };
+		8A5A0133000000000000AA43 /* GraphInteractionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A0132000000000000AA42 /* GraphInteractionTests.swift */; };
+		8A5A0169000000000000AA79 /* UnitConversionUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A0168000000000000AA78 /* UnitConversionUITests.swift */; };
 		A101AB0829BB801600B82311 /* ConnectedBluetoothDeviceViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A101AB0729BB801600B82311 /* ConnectedBluetoothDeviceViewController.swift */; };
 		A12D61DA2F3F27C8006A7B6C /* ExperimentExportSetSelectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A12D61D62F3F27C8006A7B6C /* ExperimentExportSetSelectionView.swift */; };
 		A12D61DB2F3F27C8006A7B6C /* ExperimentTimedRunDialogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A12D61D72F3F27C8006A7B6C /* ExperimentTimedRunDialogView.swift */; };
@@ -193,6 +227,7 @@
 		A1984D2E2E3BE65D00C21D16 /* GraphCalibrationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1984D252E3BE65A00C21D16 /* GraphCalibrationView.swift */; };
 		A1A6A72F297685DF00090309 /* Utility.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1A6A72E297685DF00090309 /* Utility.swift */; };
 		A1A80D3D29AE049E00AD756D /* SettingsBundleHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1A80D3C29AE049E00AD756D /* SettingsBundleHelper.swift */; };
+		8A5A0161000000000000AA71 /* Units.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A0160000000000000AA70 /* Units.swift */; };
 		A1AD56E92BC8463800FD3255 /* CameraUIView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1AD56E82BC8463800FD3255 /* CameraUIView.swift */; };
 		A1AD56EB2BC917A900FD3255 /* ExperimentCameraInputSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1AD56EA2BC917A900FD3255 /* ExperimentCameraInputSession.swift */; };
 		A1AD56ED2BC9189500FD3255 /* ExperimentCameraInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1AD56EC2BC9189500FD3255 /* ExperimentCameraInput.swift */; };
@@ -211,16 +246,6 @@
 		A1FA9A0429A7ACE800E0FDBF /* ColorConverterHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1FA9A0329A7ACE800E0FDBF /* ColorConverterHelper.swift */; };
 		A1FA9A0F29ACC5F800E0FDBF /* phyphoxTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1FA9A0E29ACC5F800E0FDBF /* phyphoxTests.swift */; };
 		A1FA9A2E2E42BB0200000001 /* DeserializerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1FA9A2E2E42BB0100000001 /* DeserializerTests.swift */; };
-		8A5A0005000000000000AA05 /* ViewSnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A0004000000000000AA04 /* ViewSnapshotTests.swift */; };
-		8A5A0007000000000000AA07 /* GraphSnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A0006000000000000AA06 /* GraphSnapshotTests.swift */; };
-		8A5A0118000000000000AA28 /* TranslationsBuildTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A0117000000000000AA27 /* TranslationsBuildTests.swift */; };
-		8A5A010C000000000000AA1C /* ViewBehaviorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A010B000000000000AA1B /* ViewBehaviorTests.swift */; };
-		8A5A0110000000000000AA20 /* AppChromeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A010F000000000000AA1F /* AppChromeTests.swift */; };
-		8A5A011A000000000000AA2A /* TranslationsUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A0119000000000000AA29 /* TranslationsUITests.swift */; };
-		8A5A0116000000000000AA26 /* SwitchBypassedUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A0115000000000000AA25 /* SwitchBypassedUITests.swift */; };
-		8A5A0114000000000000AA24 /* AccessibilitySmokeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A0113000000000000AA23 /* AccessibilitySmokeTests.swift */; };
-		8A5A011C000000000000AA2C /* SaveToCollectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A011B000000000000AA2B /* SaveToCollectionTests.swift */; };
-		8A5A0112000000000000AA22 /* LifecycleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A0111000000000000AA21 /* LifecycleTests.swift */; };
 		A1FA9A2E2E42BB0200000002 /* full-skeleton.phyphox in Resources */ = {isa = PBXBuildFile; fileRef = A1FA9A2E2E42BB0100000002 /* full-skeleton.phyphox */; };
 		A1FA9A2E2E42BB0200000003 /* incorrect-files in Resources */ = {isa = PBXBuildFile; fileRef = A1FA9A2E2E42BB0100000003 /* incorrect-files */; };
 		A1FA9A2E2E42BB0200000004 /* phyphox-experiments in Resources */ = {isa = PBXBuildFile; fileRef = 6B0814C81CABEE0700EE2791 /* phyphox-experiments */; };
@@ -237,8 +262,6 @@
 		C034B02727172BF500C0EF00 /* Shaders.metal in Sources */ = {isa = PBXBuildFile; fileRef = C034B02627172BF500C0EF00 /* Shaders.metal */; };
 		C048ED1D21E3975200544E9A /* ExperimentPickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C048ED1C21E3975200544E9A /* ExperimentPickerView.swift */; };
 		C04FE6F522281E3800BD691C /* ApplyZoomDialog.swift in Sources */ = {isa = PBXBuildFile; fileRef = C04FE6F422281E3800BD691C /* ApplyZoomDialog.swift */; };
-		C051CFAF22AEEB4100355864 /* phyphox_screenshots.swift in Sources */ = {isa = PBXBuildFile; fileRef = C051CFAE22AEEB4100355864 /* phyphox_screenshots.swift */; };
-		C051CFC522AEEB8800355864 /* SnapshotHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = C051CFC422AEEB8800355864 /* SnapshotHelper.swift */; };
 		C05CA3262715D0BD00452FB7 /* ExperimentDepthInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = C05CA3252715D0BD00452FB7 /* ExperimentDepthInput.swift */; };
 		C05CA3342716308700452FB7 /* ExperimentDepthInputSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = C05CA3332716308700452FB7 /* ExperimentDepthInputSession.swift */; };
 		C05CD336258BA0DF00662BDF /* ExperimentTimeReference.swift in Sources */ = {isa = PBXBuildFile; fileRef = C05CD335258BA0DF00662BDF /* ExperimentTimeReference.swift */; };
@@ -264,6 +287,8 @@
 		C079BC6A2260D2B40018D6A5 /* localizationHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = C079BC692260D2B40018D6A5 /* localizationHelper.swift */; };
 		C07B53032294264200BA085A /* BluetoothScanResultsTableViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C07B53002294264200BA085A /* BluetoothScanResultsTableViewController.swift */; };
 		C07B53062294265800BA085A /* BluetoothDevice.swift in Sources */ = {isa = PBXBuildFile; fileRef = C07B53042294265800BA085A /* BluetoothDevice.swift */; };
+		8A5A0196000000000000AB16 /* BluetoothCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A0197000000000000AB17 /* BluetoothCommand.swift */; };
+		8A5A019F000000000000AAAF /* BluetoothNameFilter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A019E000000000000AAAE /* BluetoothNameFilter.swift */; };
 		C07B53072294265800BA085A /* BluetoothScan.swift in Sources */ = {isa = PBXBuildFile; fileRef = C07B53052294265800BA085A /* BluetoothScan.swift */; };
 		C07B53092294267400BA085A /* ExperimentBluetoothInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = C07B53082294267400BA085A /* ExperimentBluetoothInput.swift */; };
 		C07B530B229426AD00BA085A /* ExperimentBluetoothOutput.swift in Sources */ = {isa = PBXBuildFile; fileRef = C07B530A229426AD00BA085A /* ExperimentBluetoothOutput.swift */; };
@@ -271,6 +296,7 @@
 		C0804DC52471C48600AD32F4 /* CRC32InputStream.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0804DC42471C48600AD32F4 /* CRC32InputStream.swift */; };
 		C08725112241460500079279 /* ColorElementHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = C08725102241460500079279 /* ColorElementHandler.swift */; };
 		C08F3909218AFB0800AB5CE0 /* LegacyStateSerializer.swift in Sources */ = {isa = PBXBuildFile; fileRef = C08F3908218AFB0800AB5CE0 /* LegacyStateSerializer.swift */; };
+		8A5A0190000000000000AB10 /* SavedState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A0191000000000000AB11 /* SavedState.swift */; };
 		C0914ED922688F1E00000A2F /* FormulaParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0914ED822688F1E00000A2F /* FormulaParser.swift */; };
 		C097E4452297DA1800FB62B9 /* OutputConversion.swift in Sources */ = {isa = PBXBuildFile; fileRef = C097E4442297DA1800FB62B9 /* OutputConversion.swift */; };
 		C0984B2A2278838C00D0EBCD /* MapVertexShader.glsl in Resources */ = {isa = PBXBuildFile; fileRef = C0984B292278838C00D0EBCD /* MapVertexShader.glsl */; };
@@ -290,16 +316,21 @@
 		C0F430C628E5A2DB00BC98DE /* BEMCheckBox in Frameworks */ = {isa = PBXBuildFile; productRef = C0F430C528E5A2DB00BC98DE /* BEMCheckBox */; };
 		F1E2D3C4B5A6978800000001 /* FileNameFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1E2D3C4B5A6978800000002 /* FileNameFormat.swift */; };
 		F1E2D3C4B5A6978800000003 /* XlsxWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1E2D3C4B5A6978800000004 /* XlsxWriter.swift */; };
+		8A5A0181000000000000AA91 /* WhiteBalance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A0180000000000000AA90 /* WhiteBalance.swift */; };
+		8A5A0183000000000000AA93 /* WhiteBalanceControlView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A0182000000000000AA92 /* WhiteBalanceControlView.swift */; };
+		8A5A0185000000000000AA95 /* WhiteBalanceMathTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A0184000000000000AA94 /* WhiteBalanceMathTests.swift */; };
+		8A5A0187000000000000AA97 /* CameraWhiteBalanceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A0186000000000000AA96 /* CameraWhiteBalanceTests.swift */; };
+		8A5A0189000000000000AA99 /* ApplyZoomChoiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A0188000000000000AA98 /* ApplyZoomChoiceTests.swift */; };
+		8A5A018B000000000000AB01 /* AudioOutputRetriggerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A018A000000000000AB00 /* AudioOutputRetriggerTests.swift */; };
+		8A5A0192000000000000AB12 /* SavedStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A0193000000000000AB13 /* SavedStateTests.swift */; };
+		8A5A0194000000000000AB14 /* SavedStateCollectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A0195000000000000AB15 /* SavedStateCollectionTests.swift */; };
+		8A5A0198000000000000AB18 /* BluetoothCommandTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A0199000000000000AB19 /* BluetoothCommandTests.swift */; };
+		8A5A01A1000000000000AAB1 /* BluetoothNameFilterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A01A0000000000000AAB0 /* BluetoothNameFilterTests.swift */; };
+		8A5A01B1000000000000AAB1 /* BluetoothAutoConnectTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A01B0000000000000AAB0 /* BluetoothAutoConnectTests.swift */; };
+		8A5A018B000000000000AA9B /* ExclusiveNavigationUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5A018A000000000000AA9A /* ExclusiveNavigationUITests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
-		A1FA9A1029ACC5F800E0FDBF /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 6B7BF7721C130425007408FB /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = 6B7BF7791C130425007408FB;
-			remoteInfo = phyphox;
-		};
 		8A5A0107000000000000AA17 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 6B7BF7721C130425007408FB /* Project object */;
@@ -307,7 +338,7 @@
 			remoteGlobalIDString = 6B7BF7791C130425007408FB;
 			remoteInfo = phyphox;
 		};
-		C051CFB122AEEB4100355864 /* PBXContainerItemProxy */ = {
+		A1FA9A1029ACC5F800E0FDBF /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 6B7BF7721C130425007408FB /* Project object */;
 			proxyType = 1;
@@ -408,6 +439,7 @@
 		6B612FFA207F6FF3001DA8D9 /* ViewsElementHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewsElementHandler.swift; sourceTree = "<group>"; };
 		6B612FFC207F70D9001DA8D9 /* ExperimentAnalysisFactory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExperimentAnalysisFactory.swift; sourceTree = "<group>"; };
 		6B6319641C48207D0038BE22 /* ExperimentViewModuleFactory.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ExperimentViewModuleFactory.swift; sourceTree = "<group>"; };
+		8A5A0162000000000000AA72 /* UnitDialog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnitDialog.swift; sourceTree = "<group>"; };
 		6B6319671C48457B0038BE22 /* CollectionViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CollectionViewController.swift; sourceTree = "<group>"; };
 		6B6319691C4849900038BE22 /* CollectionView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CollectionView.swift; sourceTree = "<group>"; };
 		6B63199A1C4969DA0038BE22 /* MainNavigationBar.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MainNavigationBar.swift; sourceTree = "<group>"; };
@@ -500,25 +532,53 @@
 		86C183D029F131BC0089E396 /* hi */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = hi; path = hi.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		86C183D129F132020089E396 /* ka */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ka; path = ka.lproj/Localizable.strings; sourceTree = "<group>"; };
 		86C183D229F132020089E396 /* ka */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ka; path = ka.lproj/InfoPlist.strings; sourceTree = "<group>"; };
-		A1C0DE192E47BB0100000001 /* ko */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ko; path = ko.lproj/Localizable.strings; sourceTree = "<group>"; };
-		A1C0DE192E47BB0100000002 /* ko */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ko; path = ko.lproj/InfoPlist.strings; sourceTree = "<group>"; };
-		A1C0DE192E47BB0100000003 /* ta */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ta; path = ta.lproj/Localizable.strings; sourceTree = "<group>"; };
-		A1C0DE192E47BB0100000004 /* ta */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ta; path = ta.lproj/InfoPlist.strings; sourceTree = "<group>"; };
-		A1C0DE192E47BB0100000005 /* gu */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = gu; path = gu.lproj/Localizable.strings; sourceTree = "<group>"; };
-		A1C0DE192E47BB0100000006 /* gu */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = gu; path = gu.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		86E0978B2D64D006005C7378 /* AnalyzingShaders.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = AnalyzingShaders.metal; sourceTree = "<group>"; };
 		86E0978D2D64D3E5005C7378 /* Shaders.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Shaders.h; sourceTree = "<group>"; };
 		86E751FE2CC2539D00E9E9C8 /* ImageViewDescriptor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageViewDescriptor.swift; sourceTree = "<group>"; };
 		86E752082CC254AD00E9E9C8 /* CameraPreviewRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraPreviewRenderer.swift; sourceTree = "<group>"; };
 		86E7520C2CC254E500E9E9C8 /* ExperimentImageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExperimentImageView.swift; sourceTree = "<group>"; };
+		8A5A0148000000000000AA58 /* ColorAlphaTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColorAlphaTests.swift; sourceTree = "<group>"; };
+		8A5A0166000000000000AA76 /* UnitConversionDisplayTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnitConversionDisplayTests.swift; sourceTree = "<group>"; };
+		8A5A0164000000000000AA74 /* UnitReferenceParseTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnitReferenceParseTests.swift; sourceTree = "<group>"; };
+		8A5A0146000000000000AA56 /* ViewGroupTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewGroupTests.swift; sourceTree = "<group>"; };
+		8A5A019C000000000000AAAC /* ScaleUnitsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScaleUnitsTests.swift; sourceTree = "<group>"; };
+		8A5A019A000000000000AAAA /* ViewDrawingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewDrawingTests.swift; sourceTree = "<group>"; };
+		8A5A0198000000000000AAA8 /* ExperimentScaleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExperimentScaleView.swift; sourceTree = "<group>"; };
+		8A5A0196000000000000AAA6 /* ExperimentGeometryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExperimentGeometryView.swift; sourceTree = "<group>"; };
+		8A5A0194000000000000AAA4 /* DrawingBoxView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DrawingBoxView.swift; sourceTree = "<group>"; };
+		8A5A0192000000000000AAA2 /* DrawingViewDescriptors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DrawingViewDescriptors.swift; sourceTree = "<group>"; };
+		8A5A0190000000000000AAA0 /* DrawingViewElementHandlers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DrawingViewElementHandlers.swift; sourceTree = "<group>"; };
+		8A5A0170000000000000AA80 /* CameraAnalyzerMathTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraAnalyzerMathTests.swift; sourceTree = "<group>"; };
+		8A5A0144000000000000AA54 /* ExperimentGroupViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExperimentGroupViews.swift; sourceTree = "<group>"; };
+		8A5A0142000000000000AA52 /* GroupViewDescriptors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupViewDescriptors.swift; sourceTree = "<group>"; };
+		8A5A0140000000000000AA50 /* ViewGroupElementHandlers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewGroupElementHandlers.swift; sourceTree = "<group>"; };
 		86E7520E2CC2552600E9E9C8 /* AnalyzingModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalyzingModule.swift; sourceTree = "<group>"; };
 		86E7520F2CC2552600E9E9C8 /* HSVAnalyzer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HSVAnalyzer.swift; sourceTree = "<group>"; };
-		86E752102CC2552600E9E9C8 /* LumaAnalyzer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LumaAnalyzer.swift; sourceTree = "<group>"; };
 		86E752112CC2552600E9E9C8 /* LuminanceAnalyzer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LuminanceAnalyzer.swift; sourceTree = "<group>"; };
 		86E752172CC2556700E9E9C8 /* EventStreamAnalysis.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventStreamAnalysis.swift; sourceTree = "<group>"; };
 		86E752182CC2556700E9E9C8 /* SplitAnalysis.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SplitAnalysis.swift; sourceTree = "<group>"; };
 		86E7521B2CC255A300E9E9C8 /* ImageViewElementHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageViewElementHandler.swift; sourceTree = "<group>"; };
 		86F38FCF2BA4A66700C2D643 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		8A5A0004000000000000AA04 /* ViewSnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewSnapshotTests.swift; sourceTree = "<group>"; };
+		8A5A0006000000000000AA06 /* GraphSnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GraphSnapshotTests.swift; sourceTree = "<group>"; };
+		8A5A0008000000000000AA08 /* GraphEmptyStateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GraphEmptyStateTests.swift; sourceTree = "<group>"; };
+		8A5A000A000000000000AA0A /* GraphFollowXTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GraphFollowXTests.swift; sourceTree = "<group>"; };
+		8A5A000C000000000000AA0C /* GraphTicLabelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GraphTicLabelTests.swift; sourceTree = "<group>"; };
+		8A5A0100000000000000AA10 /* phyphoxUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = phyphoxUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		8A5A010B000000000000AA1B /* ViewBehaviorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewBehaviorTests.swift; sourceTree = "<group>"; };
+		8A5A010F000000000000AA1F /* AppChromeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppChromeTests.swift; sourceTree = "<group>"; };
+		8A5A0111000000000000AA21 /* LifecycleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LifecycleTests.swift; sourceTree = "<group>"; };
+		8A5A0113000000000000AA23 /* AccessibilitySmokeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessibilitySmokeTests.swift; sourceTree = "<group>"; };
+		8A5A0115000000000000AA25 /* SwitchBypassedUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwitchBypassedUITests.swift; sourceTree = "<group>"; };
+		8A5A0117000000000000AA27 /* TranslationsBuildTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranslationsBuildTests.swift; sourceTree = "<group>"; };
+		8A5A0150000000000000AA60 /* TranslationSelectionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranslationSelectionTests.swift; sourceTree = "<group>"; };
+		8A5A0119000000000000AA29 /* TranslationsUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranslationsUITests.swift; sourceTree = "<group>"; };
+		8A5A011B000000000000AA2B /* SaveToCollectionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SaveToCollectionTests.swift; sourceTree = "<group>"; };
+		8A5A0122000000000000AA32 /* HttpResultRaceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HttpResultRaceTests.swift; sourceTree = "<group>"; };
+		D0E1F0A2000000000000BB02 /* ExperimentDownloadErrorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExperimentDownloadErrorTests.swift; sourceTree = "<group>"; };
+		8A5A0130000000000000AA40 /* AAWarmUpTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AAWarmUpTests.swift; sourceTree = "<group>"; };
+		8A5A0132000000000000AA42 /* GraphInteractionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GraphInteractionTests.swift; sourceTree = "<group>"; };
+		8A5A0168000000000000AA78 /* UnitConversionUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnitConversionUITests.swift; sourceTree = "<group>"; };
 		A101AB0729BB801600B82311 /* ConnectedBluetoothDeviceViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectedBluetoothDeviceViewController.swift; sourceTree = "<group>"; };
 		A12D61D62F3F27C8006A7B6C /* ExperimentExportSetSelectionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExperimentExportSetSelectionView.swift; sourceTree = "<group>"; };
 		A12D61D72F3F27C8006A7B6C /* ExperimentTimedRunDialogView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExperimentTimedRunDialogView.swift; sourceTree = "<group>"; };
@@ -537,12 +597,21 @@
 		A1984D252E3BE65A00C21D16 /* GraphCalibrationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GraphCalibrationView.swift; sourceTree = "<group>"; };
 		A1A6A72E297685DF00090309 /* Utility.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Utility.swift; sourceTree = "<group>"; };
 		A1A80D3C29AE049E00AD756D /* SettingsBundleHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsBundleHelper.swift; sourceTree = "<group>"; };
+		8A5A0160000000000000AA70 /* Units.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Units.swift; sourceTree = "<group>"; };
 		A1AD56E82BC8463800FD3255 /* CameraUIView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CameraUIView.swift; sourceTree = "<group>"; };
 		A1AD56EA2BC917A900FD3255 /* ExperimentCameraInputSession.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ExperimentCameraInputSession.swift; sourceTree = "<group>"; };
 		A1AD56EC2BC9189500FD3255 /* ExperimentCameraInput.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ExperimentCameraInput.swift; sourceTree = "<group>"; };
 		A1B9C1BD2AA9E59D00238AF6 /* CameraViewDescriptor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraViewDescriptor.swift; sourceTree = "<group>"; };
 		A1B9C1BF2AA9E76C00238AF6 /* CameraViewElementHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraViewElementHandler.swift; sourceTree = "<group>"; };
 		A1BW19H72E45AA0100000002 /* ButterworthAnalysis.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ButterworthAnalysis.swift; sourceTree = "<group>"; };
+		A1C0DE192E47BB0100000001 /* ko */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ko; path = ko.lproj/Localizable.strings; sourceTree = "<group>"; };
+		A1C0DE192E47BB0100000002 /* ko */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ko; path = ko.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		A1C0DE192E47BB0100000003 /* ta */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ta; path = ta.lproj/Localizable.strings; sourceTree = "<group>"; };
+		A1C0DE192E47BB0100000004 /* ta */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ta; path = ta.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		A1C0DE192E47BB0100000005 /* gu */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = gu; path = gu.lproj/Localizable.strings; sourceTree = "<group>"; };
+		A1C0DE192E47BB0100000006 /* gu */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = gu; path = gu.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		A1C0DE192E47BB0100000007 /* az */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = az; path = az.lproj/Localizable.strings; sourceTree = "<group>"; };
+		A1C0DE192E47BB0100000008 /* az */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = az; path = az.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		A1C7532A2BD15D6E00D10742 /* CameraService+Enums.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CameraService+Enums.swift"; sourceTree = "<group>"; };
 		A1E03A7E29B61A9000CE93A6 /* UIImageExt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UIImageExt.swift; sourceTree = "<group>"; };
 		A1E13FD42D88529E006F5544 /* InfoAnalysis.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = InfoAnalysis.swift; sourceTree = "<group>"; };
@@ -556,17 +625,6 @@
 		A1FA9A0C29ACC5F800E0FDBF /* phyphoxTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = phyphoxTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A1FA9A0E29ACC5F800E0FDBF /* phyphoxTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = phyphoxTests.swift; sourceTree = "<group>"; };
 		A1FA9A2E2E42BB0100000001 /* DeserializerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeserializerTests.swift; sourceTree = "<group>"; };
-		8A5A0004000000000000AA04 /* ViewSnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewSnapshotTests.swift; sourceTree = "<group>"; };
-		8A5A0006000000000000AA06 /* GraphSnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GraphSnapshotTests.swift; sourceTree = "<group>"; };
-		8A5A0117000000000000AA27 /* TranslationsBuildTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranslationsBuildTests.swift; sourceTree = "<group>"; };
-		8A5A010B000000000000AA1B /* ViewBehaviorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewBehaviorTests.swift; sourceTree = "<group>"; };
-		8A5A010F000000000000AA1F /* AppChromeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppChromeTests.swift; sourceTree = "<group>"; };
-		8A5A0119000000000000AA29 /* TranslationsUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranslationsUITests.swift; sourceTree = "<group>"; };
-		8A5A0115000000000000AA25 /* SwitchBypassedUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwitchBypassedUITests.swift; sourceTree = "<group>"; };
-		8A5A0113000000000000AA23 /* AccessibilitySmokeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessibilitySmokeTests.swift; sourceTree = "<group>"; };
-		8A5A011B000000000000AA2B /* SaveToCollectionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SaveToCollectionTests.swift; sourceTree = "<group>"; };
-		8A5A0111000000000000AA21 /* LifecycleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LifecycleTests.swift; sourceTree = "<group>"; };
-		8A5A0100000000000000AA10 /* phyphoxUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = phyphoxUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A1FA9A2E2E42BB0100000002 /* full-skeleton.phyphox */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = "full-skeleton.phyphox"; sourceTree = "<group>"; };
 		A1FA9A2E2E42BB0100000003 /* incorrect-files */ = {isa = PBXFileReference; lastKnownFileType = folder; path = "incorrect-files"; sourceTree = "<group>"; };
 		A1FA9A2E2E42BB0100000005 /* translated-links.phyphox */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = "translated-links.phyphox"; sourceTree = "<group>"; };
@@ -599,10 +657,6 @@
 		C034B02627172BF500C0EF00 /* Shaders.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = Shaders.metal; sourceTree = "<group>"; };
 		C048ED1C21E3975200544E9A /* ExperimentPickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExperimentPickerView.swift; sourceTree = "<group>"; };
 		C04FE6F422281E3800BD691C /* ApplyZoomDialog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ApplyZoomDialog.swift; sourceTree = "<group>"; };
-		C051CFAC22AEEB4000355864 /* phyphox screenshots.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "phyphox screenshots.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
-		C051CFAE22AEEB4100355864 /* phyphox_screenshots.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = phyphox_screenshots.swift; sourceTree = "<group>"; };
-		C051CFB022AEEB4100355864 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		C051CFC422AEEB8800355864 /* SnapshotHelper.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = SnapshotHelper.swift; path = fastlane/SnapshotHelper.swift; sourceTree = SOURCE_ROOT; };
 		C05CA3252715D0BD00452FB7 /* ExperimentDepthInput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExperimentDepthInput.swift; sourceTree = "<group>"; };
 		C05CA3332716308700452FB7 /* ExperimentDepthInputSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExperimentDepthInputSession.swift; sourceTree = "<group>"; };
 		C05CD335258BA0DF00662BDF /* ExperimentTimeReference.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExperimentTimeReference.swift; sourceTree = "<group>"; };
@@ -632,6 +686,8 @@
 		C079BC692260D2B40018D6A5 /* localizationHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = localizationHelper.swift; sourceTree = "<group>"; };
 		C07B53002294264200BA085A /* BluetoothScanResultsTableViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = BluetoothScanResultsTableViewController.swift; sourceTree = "<group>"; };
 		C07B53042294265800BA085A /* BluetoothDevice.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = BluetoothDevice.swift; sourceTree = "<group>"; };
+		8A5A0197000000000000AB17 /* BluetoothCommand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BluetoothCommand.swift; sourceTree = "<group>"; };
+		8A5A019E000000000000AAAE /* BluetoothNameFilter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BluetoothNameFilter.swift; sourceTree = "<group>"; };
 		C07B53052294265800BA085A /* BluetoothScan.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = BluetoothScan.swift; sourceTree = "<group>"; };
 		C07B53082294267400BA085A /* ExperimentBluetoothInput.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ExperimentBluetoothInput.swift; sourceTree = "<group>"; };
 		C07B530A229426AD00BA085A /* ExperimentBluetoothOutput.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ExperimentBluetoothOutput.swift; sourceTree = "<group>"; };
@@ -639,6 +695,7 @@
 		C0804DC42471C48600AD32F4 /* CRC32InputStream.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CRC32InputStream.swift; sourceTree = "<group>"; };
 		C08725102241460500079279 /* ColorElementHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColorElementHandler.swift; sourceTree = "<group>"; };
 		C08F3908218AFB0800AB5CE0 /* LegacyStateSerializer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LegacyStateSerializer.swift; sourceTree = "<group>"; };
+		8A5A0191000000000000AB11 /* SavedState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedState.swift; sourceTree = "<group>"; };
 		C0914ED822688F1E00000A2F /* FormulaParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FormulaParser.swift; sourceTree = "<group>"; };
 		C097E4442297DA1800FB62B9 /* OutputConversion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OutputConversion.swift; sourceTree = "<group>"; };
 		C0984B292278838C00D0EBCD /* MapVertexShader.glsl */ = {isa = PBXFileReference; lastKnownFileType = text; path = MapVertexShader.glsl; sourceTree = "<group>"; };
@@ -662,6 +719,18 @@
 		C0F2A7C722E5E16F00CC2C2A /* sr_Latn */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = sr_Latn; path = sr_Latn.lproj/Localizable.strings; sourceTree = "<group>"; };
 		F1E2D3C4B5A6978800000002 /* FileNameFormat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileNameFormat.swift; sourceTree = "<group>"; };
 		F1E2D3C4B5A6978800000004 /* XlsxWriter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XlsxWriter.swift; sourceTree = "<group>"; };
+		8A5A0180000000000000AA90 /* WhiteBalance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhiteBalance.swift; sourceTree = "<group>"; };
+		8A5A0182000000000000AA92 /* WhiteBalanceControlView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhiteBalanceControlView.swift; sourceTree = "<group>"; };
+		8A5A0184000000000000AA94 /* WhiteBalanceMathTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhiteBalanceMathTests.swift; sourceTree = "<group>"; };
+		8A5A0186000000000000AA96 /* CameraWhiteBalanceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraWhiteBalanceTests.swift; sourceTree = "<group>"; };
+		8A5A0188000000000000AA98 /* ApplyZoomChoiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ApplyZoomChoiceTests.swift; sourceTree = "<group>"; };
+		8A5A018A000000000000AB00 /* AudioOutputRetriggerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioOutputRetriggerTests.swift; sourceTree = "<group>"; };
+		8A5A0193000000000000AB13 /* SavedStateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedStateTests.swift; sourceTree = "<group>"; };
+		8A5A0195000000000000AB15 /* SavedStateCollectionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedStateCollectionTests.swift; sourceTree = "<group>"; };
+		8A5A0199000000000000AB19 /* BluetoothCommandTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BluetoothCommandTests.swift; sourceTree = "<group>"; };
+		8A5A01A0000000000000AAB0 /* BluetoothNameFilterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BluetoothNameFilterTests.swift; sourceTree = "<group>"; };
+		8A5A01B0000000000000AAB0 /* BluetoothAutoConnectTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BluetoothAutoConnectTests.swift; sourceTree = "<group>"; };
+		8A5A018A000000000000AA9A /* ExclusiveNavigationUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExclusiveNavigationUITests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -686,29 +755,8 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		8A5A0103000000000000AA13 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				8A5A010C000000000000AA1C /* ViewBehaviorTests.swift in Sources */,
-				8A5A0110000000000000AA20 /* AppChromeTests.swift in Sources */,
-				8A5A011A000000000000AA2A /* TranslationsUITests.swift in Sources */,
-				8A5A0116000000000000AA26 /* SwitchBypassedUITests.swift in Sources */,
-				8A5A0114000000000000AA24 /* AccessibilitySmokeTests.swift in Sources */,
-				8A5A0112000000000000AA22 /* LifecycleTests.swift in Sources */,
-				8A5A011C000000000000AA2C /* SaveToCollectionTests.swift in Sources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 		8A5A0104000000000000AA14 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		8A5A0105000000000000AA15 /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 			);
@@ -719,13 +767,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				8A5A0001000000000000AA01 /* SnapshotTesting in Frameworks */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		C051CFA922AEEB4000355864 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -742,6 +783,8 @@
 		6B2E0F8E205939DD008FAA91 /* Static */ = {
 			isa = PBXGroup;
 			children = (
+				8A5A0196000000000000AAA6 /* ExperimentGeometryView.swift */,
+				8A5A0194000000000000AAA4 /* DrawingBoxView.swift */,
 				86147C112D78EBFA008BAAD2 /* CameraGUIShader.metal */,
 				86E7520C2CC254E500E9E9C8 /* ExperimentImageView.swift */,
 				A182CEDB2B025AE8000385D2 /* CameraGUI */,
@@ -755,6 +798,7 @@
 		6B2E0F9D205939F3008FAA91 /* Dynamic */ = {
 			isa = PBXGroup;
 			children = (
+				8A5A0198000000000000AAA8 /* ExperimentScaleView.swift */,
 				A1984D2F2E3FB00500C21D16 /* ExperimentGraphViewModule */,
 				4B5568B41DD7D1F4000C033E /* ExperimentButtonView.swift */,
 				6B00F0A11C457B5D00971941 /* ExperimentValueView.swift */,
@@ -772,7 +816,9 @@
 			isa = PBXGroup;
 			children = (
 				6B6319641C48207D0038BE22 /* ExperimentViewModuleFactory.swift */,
+				8A5A0162000000000000AA72 /* UnitDialog.swift */,
 				6B00F0A71C46705100971941 /* ExperimentViewModule.swift */,
+				8A5A0144000000000000AA54 /* ExperimentGroupViews.swift */,
 				6B2E0F8E205939DD008FAA91 /* Static */,
 				6B2E0F9D205939F3008FAA91 /* Dynamic */,
 			);
@@ -829,7 +875,6 @@
 			isa = PBXGroup;
 			children = (
 				6B7BF77C1C130425007408FB /* phyphox */,
-				C051CFAD22AEEB4100355864 /* phyphox screenshots */,
 				A1FA9A0D29ACC5F800E0FDBF /* phyphoxTests */,
 				8A5A0101000000000000AA11 /* phyphoxUITests */,
 				6B7BF77B1C130425007408FB /* Products */,
@@ -841,7 +886,6 @@
 			isa = PBXGroup;
 			children = (
 				6B7BF77A1C130425007408FB /* phyphox.app */,
-				C051CFAC22AEEB4000355864 /* phyphox screenshots.xctest */,
 				A1FA9A0C29ACC5F800E0FDBF /* phyphoxTests.xctest */,
 				8A5A0100000000000000AA10 /* phyphoxUITests.xctest */,
 			);
@@ -888,6 +932,7 @@
 		6BEA944B207FCA050077274A /* ViewHandlers */ = {
 			isa = PBXGroup;
 			children = (
+				8A5A0190000000000000AAA0 /* DrawingViewElementHandlers.swift */,
 				86E7521B2CC255A300E9E9C8 /* ImageViewElementHandler.swift */,
 				6BEA944C207FCA2F0077274A /* ValueViewElementHandler.swift */,
 				6BEA944E207FD8350077274A /* InfoViewElementHandler.swift */,
@@ -900,6 +945,7 @@
 				A16D800B2CC7924B00485DDB /* SwitchViewElementHandler.swift */,
 				A1F318E72CCB87390063F49C /* DropdownViewElementHandler.swift */,
 				A171F0682CF5EE6000D5F9F2 /* SliderViewElementHandler.swift */,
+				8A5A0140000000000000AA50 /* ViewGroupElementHandlers.swift */,
 			);
 			path = ViewHandlers;
 			sourceTree = "<group>";
@@ -937,6 +983,8 @@
 				6B7BF7B11C130471007408FB /* ExperimentManager.swift */,
 				4BA406C11EB618B30046E36A /* AudioEngine.swift */,
 				C07B53042294265800BA085A /* BluetoothDevice.swift */,
+				8A5A0197000000000000AB17 /* BluetoothCommand.swift */,
+				8A5A019E000000000000AAAE /* BluetoothNameFilter.swift */,
 				C07B53052294265800BA085A /* BluetoothScan.swift */,
 				6BF82BC72147FF6F00175659 /* SemanticVersion.swift */,
 				C063C667238F27D900327AE7 /* Metadata.swift */,
@@ -1073,6 +1121,7 @@
 		6BFE377120447BF200301CA3 /* ViewDescriptors */ = {
 			isa = PBXGroup;
 			children = (
+				8A5A0192000000000000AAA2 /* DrawingViewDescriptors.swift */,
 				86E751FE2CC2539D00E9E9C8 /* ImageViewDescriptor.swift */,
 				6BAEC1DB1C1F6EFC00FBD979 /* ViewDescriptor.swift */,
 				6B0C714D1C1C6FF600500FEE /* ExperimentViewCollectionDescriptor.swift */,
@@ -1087,6 +1136,7 @@
 				A16D80092CC672ED00485DDB /* SwitchViewDescriptor.swift */,
 				A1F318E52CCA5A120063F49C /* DropdownViewDescriptor.swift */,
 				A171F0662CF5ECB400D5F9F2 /* SliderViewDescriptor.swift */,
+				8A5A0142000000000000AA52 /* GroupViewDescriptors.swift */,
 			);
 			path = ViewDescriptors;
 			sourceTree = "<group>";
@@ -1098,6 +1148,7 @@
 				C063C6732900A2C400327AE7 /* IOMappingValidation.swift */,
 				6BE320AD1CB2D36D00DCC1ED /* SimpleExperimentSerializer.swift */,
 				C08F3908218AFB0800AB5CE0 /* LegacyStateSerializer.swift */,
+				8A5A0191000000000000AB11 /* SavedState.swift */,
 				6B612FE7207E5A9B001DA8D9 /* Handlers */,
 				6B612FE0207E5A09001DA8D9 /* DocumentParser */,
 			);
@@ -1260,6 +1311,7 @@
 				A1AD56EA2BC917A900FD3255 /* ExperimentCameraInputSession.swift */,
 				A182CEDE2B025B41000385D2 /* CameraModel.swift */,
 				A182CEE02B025B53000385D2 /* CameraService.swift */,
+				8A5A0180000000000000AA90 /* WhiteBalance.swift */,
 				A1C7532A2BD15D6E00D10742 /* CameraService+Enums.swift */,
 				A15891F12B10BFED00A169C3 /* AnalyzingRenderer.swift */,
 			);
@@ -1274,10 +1326,28 @@
 				86E7520E2CC2552600E9E9C8 /* AnalyzingModule.swift */,
 				86BEF3382D7F2BEF000283DF /* ExposureAnalyzer.swift */,
 				86E7520F2CC2552600E9E9C8 /* HSVAnalyzer.swift */,
-				86E752102CC2552600E9E9C8 /* LumaAnalyzer.swift */,
 				86E752112CC2552600E9E9C8 /* LuminanceAnalyzer.swift */,
 			);
 			path = Analysers;
+			sourceTree = "<group>";
+		};
+		8A5A0101000000000000AA11 /* phyphoxUITests */ = {
+			isa = PBXGroup;
+			children = (
+				8A5A010B000000000000AA1B /* ViewBehaviorTests.swift */,
+				8A5A010F000000000000AA1F /* AppChromeTests.swift */,
+				8A5A0119000000000000AA29 /* TranslationsUITests.swift */,
+				8A5A0115000000000000AA25 /* SwitchBypassedUITests.swift */,
+				8A5A0130000000000000AA40 /* AAWarmUpTests.swift */,
+				8A5A0132000000000000AA42 /* GraphInteractionTests.swift */,
+				8A5A018A000000000000AA9A /* ExclusiveNavigationUITests.swift */,
+				8A5A0168000000000000AA78 /* UnitConversionUITests.swift */,
+				8A5A0113000000000000AA23 /* AccessibilitySmokeTests.swift */,
+				8A5A0111000000000000AA21 /* LifecycleTests.swift */,
+				8A5A011B000000000000AA2B /* SaveToCollectionTests.swift */,
+				8A5A0195000000000000AB15 /* SavedStateCollectionTests.swift */,
+			);
+			path = phyphoxUITests;
 			sourceTree = "<group>";
 		};
 		A12D61D92F3F27C8006A7B6C /* CustomWidgetViews */ = {
@@ -1295,6 +1365,7 @@
 			children = (
 				86E752082CC254AD00E9E9C8 /* CameraPreviewRenderer.swift */,
 				A1AD56E82BC8463800FD3255 /* CameraUIView.swift */,
+				8A5A0182000000000000AA92 /* WhiteBalanceControlView.swift */,
 				A12D61DD2F3F2850006A7B6C /* CameraExperimentSpectrumManager.swift */,
 			);
 			path = CameraGUI;
@@ -1307,6 +1378,7 @@
 				A1A6A72E297685DF00090309 /* Utility.swift */,
 				A1FA9A0329A7ACE800E0FDBF /* ColorConverterHelper.swift */,
 				A1A80D3C29AE049E00AD756D /* SettingsBundleHelper.swift */,
+				8A5A0160000000000000AA70 /* Units.swift */,
 				F1E2D3C4B5A6978800000002 /* FileNameFormat.swift */,
 				C034B02527172BC400C0EF00 /* ShaderTypes.h */,
 				C034B02627172BF500C0EF00 /* Shaders.metal */,
@@ -1321,27 +1393,34 @@
 				A1FA9A2E2E42BB0100000001 /* DeserializerTests.swift */,
 				8A5A0004000000000000AA04 /* ViewSnapshotTests.swift */,
 				8A5A0006000000000000AA06 /* GraphSnapshotTests.swift */,
+				8A5A0008000000000000AA08 /* GraphEmptyStateTests.swift */,
+				8A5A000A000000000000AA0A /* GraphFollowXTests.swift */,
+				8A5A000C000000000000AA0C /* GraphTicLabelTests.swift */,
 				8A5A0117000000000000AA27 /* TranslationsBuildTests.swift */,
+				8A5A0150000000000000AA60 /* TranslationSelectionTests.swift */,
+				8A5A0122000000000000AA32 /* HttpResultRaceTests.swift */,
+				D0E1F0A2000000000000BB02 /* ExperimentDownloadErrorTests.swift */,
+				8A5A0148000000000000AA58 /* ColorAlphaTests.swift */,
+				8A5A0166000000000000AA76 /* UnitConversionDisplayTests.swift */,
+				8A5A0164000000000000AA74 /* UnitReferenceParseTests.swift */,
+				8A5A0146000000000000AA56 /* ViewGroupTests.swift */,
+				8A5A019C000000000000AAAC /* ScaleUnitsTests.swift */,
+				8A5A019A000000000000AAAA /* ViewDrawingTests.swift */,
+				8A5A0170000000000000AA80 /* CameraAnalyzerMathTests.swift */,
+				8A5A0186000000000000AA96 /* CameraWhiteBalanceTests.swift */,
+				8A5A0188000000000000AA98 /* ApplyZoomChoiceTests.swift */,
+				8A5A018A000000000000AB00 /* AudioOutputRetriggerTests.swift */,
+				8A5A0193000000000000AB13 /* SavedStateTests.swift */,
+				8A5A0199000000000000AB19 /* BluetoothCommandTests.swift */,
+				8A5A01A0000000000000AAB0 /* BluetoothNameFilterTests.swift */,
+				8A5A01B0000000000000AAB0 /* BluetoothAutoConnectTests.swift */,
+				8A5A0184000000000000AA94 /* WhiteBalanceMathTests.swift */,
 				A1FA9A2E2E42BB0100000002 /* full-skeleton.phyphox */,
 				A1FA9A2E2E42BB0100000005 /* translated-links.phyphox */,
 				A1FA9A2E2E42BB0100000006 /* graph-input-orders.phyphox */,
 				A1FA9A2E2E42BB0100000003 /* incorrect-files */,
 			);
 			path = phyphoxTests;
-			sourceTree = "<group>";
-		};
-		8A5A0101000000000000AA11 /* phyphoxUITests */ = {
-			isa = PBXGroup;
-			children = (
-				8A5A010B000000000000AA1B /* ViewBehaviorTests.swift */,
-				8A5A010F000000000000AA1F /* AppChromeTests.swift */,
-				8A5A0119000000000000AA29 /* TranslationsUITests.swift */,
-				8A5A0115000000000000AA25 /* SwitchBypassedUITests.swift */,
-				8A5A0113000000000000AA23 /* AccessibilitySmokeTests.swift */,
-				8A5A0111000000000000AA21 /* LifecycleTests.swift */,
-				8A5A011B000000000000AA2B /* SaveToCollectionTests.swift */,
-			);
-			path = phyphoxUITests;
 			sourceTree = "<group>";
 		};
 		C034B02227171E0100C0EF00 /* DepthGUI */ = {
@@ -1351,16 +1430,6 @@
 				C034B0102716F9E500C0EF00 /* ExperimentDepthGUIView.swift */,
 			);
 			path = DepthGUI;
-			sourceTree = "<group>";
-		};
-		C051CFAD22AEEB4100355864 /* phyphox screenshots */ = {
-			isa = PBXGroup;
-			children = (
-				C051CFAE22AEEB4100355864 /* phyphox_screenshots.swift */,
-				C051CFC422AEEB8800355864 /* SnapshotHelper.swift */,
-				C051CFB022AEEB4100355864 /* Info.plist */,
-			);
-			path = "phyphox screenshots";
 			sourceTree = "<group>";
 		};
 		C063C65E238ECB8F00327AE7 /* NetworkConnection */ = {
@@ -1397,6 +1466,7 @@
 				6B7BF7761C130425007408FB /* Sources */,
 				6B7BF7771C130425007408FB /* Frameworks */,
 				6B7BF7781C130425007408FB /* Resources */,
+				A1FA9A2F2E9E0F0000000001 /* Strip webinterface tests */,
 				6B7BF7AB1C130436007408FB /* ShellScript */,
 				6B7BF7E51C131FE1007408FB /* Embed Frameworks */,
 			);
@@ -1457,24 +1527,6 @@
 			productReference = A1FA9A0C29ACC5F800E0FDBF /* phyphoxTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
-		C051CFAB22AEEB4000355864 /* phyphox screenshots */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = C051CFC322AEEB4100355864 /* Build configuration list for PBXNativeTarget "phyphox screenshots" */;
-			buildPhases = (
-				C051CFA822AEEB4000355864 /* Sources */,
-				C051CFA922AEEB4000355864 /* Frameworks */,
-				C051CFAA22AEEB4000355864 /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-				C051CFB222AEEB4100355864 /* PBXTargetDependency */,
-			);
-			name = "phyphox screenshots";
-			productName = "phyphox screenshots";
-			productReference = C051CFAC22AEEB4000355864 /* phyphox screenshots.xctest */;
-			productType = "com.apple.product-type.bundle.ui-testing";
-		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -1497,12 +1549,6 @@
 					};
 					A1FA9A0B29ACC5F800E0FDBF = {
 						CreatedOnToolsVersion = 14.2;
-						TestTargetID = 6B7BF7791C130425007408FB;
-					};
-					C051CFAB22AEEB4000355864 = {
-						CreatedOnToolsVersion = 10.2.1;
-						DevelopmentTeam = 44GTV4NJA9;
-						ProvisioningStyle = Automatic;
 						TestTargetID = 6B7BF7791C130425007408FB;
 					};
 				};
@@ -1537,6 +1583,7 @@
 				ta,
 				ko,
 				gu,
+				az,
 			);
 			mainGroup = 6B7BF7711C130425007408FB;
 			packageReferences = (
@@ -1551,7 +1598,6 @@
 			projectRoot = "";
 			targets = (
 				6B7BF7791C130425007408FB /* phyphox */,
-				C051CFAB22AEEB4000355864 /* phyphox screenshots */,
 				A1FA9A0B29ACC5F800E0FDBF /* phyphoxTests */,
 				8A5A0102000000000000AA12 /* phyphoxUITests */,
 			);
@@ -1581,6 +1627,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		8A5A0105000000000000AA15 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		A1FA9A0A29ACC5F800E0FDBF /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -1593,16 +1646,24 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		C051CFAA22AEEB4000355864 /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
+		A1FA9A2F2E9E0F0000000001 /* Strip webinterface tests */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+			);
+			name = "Strip webinterface tests";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# The folder reference copies the whole submodule, including test/node_modules from the browser suite\nrm -rf \"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/phyphox-webinterface/test\"\n";
+		};
 		6B7BF7AB1C130436007408FB /* ShellScript */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
@@ -1628,7 +1689,6 @@
 				4B47B02F1DA6A1FC00CCBA6E /* AtanAnalysis.swift in Sources */,
 				C063C660238ECBC500327AE7 /* NetworkConnection.swift in Sources */,
 				6B612FE2207E5A24001DA8D9 /* PhyphoxElementHandler.swift in Sources */,
-				86E752132CC2552600E9E9C8 /* LumaAnalyzer.swift in Sources */,
 				86E752142CC2552600E9E9C8 /* HSVAnalyzer.swift in Sources */,
 				86E752152CC2552600E9E9C8 /* LuminanceAnalyzer.swift in Sources */,
 				86E752162CC2552600E9E9C8 /* AnalyzingModule.swift in Sources */,
@@ -1661,6 +1721,7 @@
 				A171F06B2CF5F5B700D5F9F2 /* ExperimentSliderView.swift in Sources */,
 				A1984D2E2E3BE65D00C21D16 /* GraphCalibrationView.swift in Sources */,
 				C08F3909218AFB0800AB5CE0 /* LegacyStateSerializer.swift in Sources */,
+				8A5A0190000000000000AB10 /* SavedState.swift in Sources */,
 				6B612FDF207E1648001DA8D9 /* DocumentParser.swift in Sources */,
 				86E752192CC2556700E9E9C8 /* SplitAnalysis.swift in Sources */,
 				86E7521A2CC2556700E9E9C8 /* EventStreamAnalysis.swift in Sources */,
@@ -1673,6 +1734,7 @@
 				C063C666238ECF7A00327AE7 /* NetworkConversion.swift in Sources */,
 				6B612FF4207EA4E5001DA8D9 /* OutputElementHandler.swift in Sources */,
 				A182CEE12B025B53000385D2 /* CameraService.swift in Sources */,
+				8A5A0181000000000000AA91 /* WhiteBalance.swift in Sources */,
 				6BCD496720505DA70079E569 /* ExperimentGraphUtilities.swift in Sources */,
 				86E752092CC254AD00E9E9C8 /* CameraPreviewRenderer.swift in Sources */,
 				A1B9C1BE2AA9E59D00238AF6 /* CameraViewDescriptor.swift in Sources */,
@@ -1690,6 +1752,7 @@
 				6B612FE6207E5A8B001DA8D9 /* PhyphoxDocumentHandler.swift in Sources */,
 				A16D80082CC671F300485DDB /* ExperimentSwitchView.swift in Sources */,
 				A1A80D3D29AE049E00AD756D /* SettingsBundleHelper.swift in Sources */,
+				8A5A0161000000000000AA71 /* Units.swift in Sources */,
 				F1E2D3C4B5A6978800000001 /* FileNameFormat.swift in Sources */,
 				4BE7CAE01E4CD20F00C31090 /* SeparatorViewDescriptor.swift in Sources */,
 				6B00F0B01C4684F100971941 /* ThresholdAnalysis.swift in Sources */,
@@ -1719,6 +1782,7 @@
 				6BE320A11CB19E0300DCC1ED /* CreateViewControllerTransition.swift in Sources */,
 				A1E13FD52D88529E006F5544 /* InfoAnalysis.swift in Sources */,
 				A1AD56E92BC8463800FD3255 /* CameraUIView.swift in Sources */,
+				8A5A0183000000000000AA93 /* WhiteBalanceControlView.swift in Sources */,
 				C0A3BE5B2390070900951C23 /* NetworkElementHandler.swift in Sources */,
 				A1B9C1C02AA9E76C00238AF6 /* CameraViewElementHandler.swift in Sources */,
 				6BBD28AC1C20BF29009E3757 /* InfoViewDescriptor.swift in Sources */,
@@ -1786,6 +1850,8 @@
 				4B47B0391DA6AF5200CCBA6E /* CoshAnalysis.swift in Sources */,
 				6B612FE4207E5A6D001DA8D9 /* TextElementHandler.swift in Sources */,
 				C07B53062294265800BA085A /* BluetoothDevice.swift in Sources */,
+				8A5A0196000000000000AB16 /* BluetoothCommand.swift in Sources */,
+				8A5A019F000000000000AAAF /* BluetoothNameFilter.swift in Sources */,
 				6BD026EA1CB5C047005085B1 /* PTFile.swift in Sources */,
 				C05CD472258C904C00662BDF /* EventsElementHandler.swift in Sources */,
 				866632E92A29E1D90068762D /* UIColorExtensions.swift in Sources */,
@@ -1794,10 +1860,19 @@
 				6B7BF81B1C147CA8007408FB /* GaussSmoothAnalysis.swift in Sources */,
 				6B00F0BA1C46F24400971941 /* ExperimentExportSet.swift in Sources */,
 				86E7520D2CC254E500E9E9C8 /* ExperimentImageView.swift in Sources */,
+				8A5A0145000000000000AA55 /* ExperimentGroupViews.swift in Sources */,
+				8A5A0199000000000000AAA9 /* ExperimentScaleView.swift in Sources */,
+				8A5A0197000000000000AAA7 /* ExperimentGeometryView.swift in Sources */,
+				8A5A0195000000000000AAA5 /* DrawingBoxView.swift in Sources */,
+				8A5A0193000000000000AAA3 /* DrawingViewDescriptors.swift in Sources */,
+				8A5A0191000000000000AAA1 /* DrawingViewElementHandlers.swift in Sources */,
+				8A5A0143000000000000AA53 /* GroupViewDescriptors.swift in Sources */,
+				8A5A0141000000000000AA51 /* ViewGroupElementHandlers.swift in Sources */,
 				C01F80FC226A05C5001B0DF8 /* FormulaAnalysis.swift in Sources */,
 				A1AD56EB2BC917A900FD3255 /* ExperimentCameraInputSession.swift in Sources */,
 				4B47B0311DA6A2F900CCBA6E /* Atan2Analysis.swift in Sources */,
 				6B6319651C48207D0038BE22 /* ExperimentViewModuleFactory.swift in Sources */,
+				8A5A0163000000000000AA73 /* UnitDialog.swift in Sources */,
 				6B7BF7F61C132722007408FB /* ExperimentSensorInput.swift in Sources */,
 				6BE320B21CB3C0DE00DCC1ED /* PTButton.m in Sources */,
 				4B47B0331DA6A87A00CCBA6E /* CountAnalysis.swift in Sources */,
@@ -1865,6 +1940,25 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		8A5A0103000000000000AA13 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8A5A010C000000000000AA1C /* ViewBehaviorTests.swift in Sources */,
+				8A5A0110000000000000AA20 /* AppChromeTests.swift in Sources */,
+				8A5A011A000000000000AA2A /* TranslationsUITests.swift in Sources */,
+				8A5A0116000000000000AA26 /* SwitchBypassedUITests.swift in Sources */,
+				8A5A0131000000000000AA41 /* AAWarmUpTests.swift in Sources */,
+				8A5A0133000000000000AA43 /* GraphInteractionTests.swift in Sources */,
+				8A5A018B000000000000AA9B /* ExclusiveNavigationUITests.swift in Sources */,
+				8A5A0169000000000000AA79 /* UnitConversionUITests.swift in Sources */,
+				8A5A0114000000000000AA24 /* AccessibilitySmokeTests.swift in Sources */,
+				8A5A0112000000000000AA22 /* LifecycleTests.swift in Sources */,
+				8A5A011C000000000000AA2C /* SaveToCollectionTests.swift in Sources */,
+				8A5A0194000000000000AB14 /* SavedStateCollectionTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		A1FA9A0829ACC5F800E0FDBF /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -1873,36 +1967,43 @@
 				A1FA9A2E2E42BB0200000001 /* DeserializerTests.swift in Sources */,
 				8A5A0005000000000000AA05 /* ViewSnapshotTests.swift in Sources */,
 				8A5A0007000000000000AA07 /* GraphSnapshotTests.swift in Sources */,
+				8A5A0009000000000000AA09 /* GraphEmptyStateTests.swift in Sources */,
+				8A5A000B000000000000AA0B /* GraphFollowXTests.swift in Sources */,
+				8A5A000D000000000000AA0D /* GraphTicLabelTests.swift in Sources */,
 				8A5A0118000000000000AA28 /* TranslationsBuildTests.swift in Sources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		C051CFA822AEEB4000355864 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				C051CFAF22AEEB4100355864 /* phyphox_screenshots.swift in Sources */,
-				C051CFC522AEEB8800355864 /* SnapshotHelper.swift in Sources */,
+				8A5A0151000000000000AA61 /* TranslationSelectionTests.swift in Sources */,
+				8A5A0121000000000000AA31 /* HttpResultRaceTests.swift in Sources */,
+				D0E1F0A1000000000000BB01 /* ExperimentDownloadErrorTests.swift in Sources */,
+				8A5A0149000000000000AA59 /* ColorAlphaTests.swift in Sources */,
+				8A5A0167000000000000AA77 /* UnitConversionDisplayTests.swift in Sources */,
+				8A5A0165000000000000AA75 /* UnitReferenceParseTests.swift in Sources */,
+				8A5A0147000000000000AA57 /* ViewGroupTests.swift in Sources */,
+				8A5A019D000000000000AAAD /* ScaleUnitsTests.swift in Sources */,
+				8A5A019B000000000000AAAB /* ViewDrawingTests.swift in Sources */,
+				8A5A0171000000000000AA81 /* CameraAnalyzerMathTests.swift in Sources */,
+				8A5A0187000000000000AA97 /* CameraWhiteBalanceTests.swift in Sources */,
+				8A5A0189000000000000AA99 /* ApplyZoomChoiceTests.swift in Sources */,
+				8A5A018B000000000000AB01 /* AudioOutputRetriggerTests.swift in Sources */,
+				8A5A0192000000000000AB12 /* SavedStateTests.swift in Sources */,
+				8A5A0198000000000000AB18 /* BluetoothCommandTests.swift in Sources */,
+				8A5A01A1000000000000AAB1 /* BluetoothNameFilterTests.swift in Sources */,
+				8A5A01B1000000000000AAB1 /* BluetoothAutoConnectTests.swift in Sources */,
+				8A5A0185000000000000AA95 /* WhiteBalanceMathTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
-		A1FA9A1129ACC5F800E0FDBF /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = 6B7BF7791C130425007408FB /* phyphox */;
-			targetProxy = A1FA9A1029ACC5F800E0FDBF /* PBXContainerItemProxy */;
-		};
 		8A5A0106000000000000AA16 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 6B7BF7791C130425007408FB /* phyphox */;
 			targetProxy = 8A5A0107000000000000AA17 /* PBXContainerItemProxy */;
 		};
-		C051CFB222AEEB4100355864 /* PBXTargetDependency */ = {
+		A1FA9A1129ACC5F800E0FDBF /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 6B7BF7791C130425007408FB /* phyphox */;
-			targetProxy = C051CFB122AEEB4100355864 /* PBXContainerItemProxy */;
+			targetProxy = A1FA9A1029ACC5F800E0FDBF /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -1933,6 +2034,7 @@
 				A1C0DE192E47BB0100000001 /* ko */,
 				A1C0DE192E47BB0100000003 /* ta */,
 				A1C0DE192E47BB0100000005 /* gu */,
+				A1C0DE192E47BB0100000007 /* az */,
 			);
 			name = Localizable.strings;
 			sourceTree = "<group>";
@@ -1963,6 +2065,7 @@
 				A1C0DE192E47BB0100000002 /* ko */,
 				A1C0DE192E47BB0100000004 /* ta */,
 				A1C0DE192E47BB0100000006 /* gu */,
+				A1C0DE192E47BB0100000008 /* az */,
 			);
 			name = InfoPlist.strings;
 			sourceTree = "<group>";
@@ -2028,7 +2131,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 12.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				MTL_ENABLE_DEBUG_INFO = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
@@ -2084,7 +2187,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 12.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				SDKROOT = iphoneos;
 				SWIFT_COMPILATION_MODE = wholemodule;
@@ -2139,13 +2242,13 @@
 				GCC_WARN_UNUSED_LABEL = NO;
 				GCC_WARN_UNUSED_PARAMETER = NO;
 				INFOPLIST_FILE = phyphox/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 12.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
 				LIBRARY_SEARCH_PATHS = "";
-				MARKETING_VERSION = 1.2.1;
+				MARKETING_VERSION = 1.3.0;
 				OTHER_LDFLAGS = "";
 				"OTHER_SWIFT_FLAGS[arch=*]" = "-DDEBUG";
 				PRODUCT_BUNDLE_IDENTIFIER = "de.rwth-aachen.physics.phyphox";
@@ -2203,13 +2306,13 @@
 				GCC_WARN_UNUSED_LABEL = NO;
 				GCC_WARN_UNUSED_PARAMETER = NO;
 				INFOPLIST_FILE = phyphox/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 12.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
 				LIBRARY_SEARCH_PATHS = "";
-				MARKETING_VERSION = 1.2.1;
+				MARKETING_VERSION = 1.3.0;
 				OTHER_LDFLAGS = "";
 				PRODUCT_BUNDLE_IDENTIFIER = "de.rwth-aachen.physics.phyphox";
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -2222,6 +2325,59 @@
 				TARGETED_DEVICE_FAMILY = "1,2";
 				USER_HEADER_SEARCH_PATHS = "";
 				USE_HEADERMAP = YES;
+			};
+			name = Release;
+		};
+		8A5A0109000000000000AA19 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 44GTV4NJA9;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "de.rwth-aachen.physics.phyphoxUITests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = phyphox;
+			};
+			name = Debug;
+		};
+		8A5A010A000000000000AA1A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 44GTV4NJA9;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "de.rwth-aachen.physics.phyphoxUITests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = phyphox;
 			};
 			name = Release;
 		};
@@ -2284,120 +2440,6 @@
 			};
 			name = Release;
 		};
-		8A5A0109000000000000AA19 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CLANG_ANALYZER_NONNULL = YES;
-				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
-				CLANG_ENABLE_OBJC_WEAK = YES;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 44GTV4NJA9;
-				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@loader_path/Frameworks",
-				);
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = "de.rwth-aachen.physics.phyphoxUITests";
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_TARGET_NAME = phyphox;
-				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
-			};
-			name = Debug;
-		};
-		8A5A010A000000000000AA1A /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CLANG_ANALYZER_NONNULL = YES;
-				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
-				CLANG_ENABLE_OBJC_WEAK = YES;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 44GTV4NJA9;
-				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@loader_path/Frameworks",
-				);
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = "de.rwth-aachen.physics.phyphoxUITests";
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_TARGET_NAME = phyphox;
-			};
-			name = Release;
-		};
-		C051CFB322AEEB4100355864 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CLANG_ANALYZER_NONNULL = YES;
-				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
-				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
-				CLANG_ENABLE_OBJC_WEAK = YES;
-				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
-				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
-				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = 44GTV4NJA9;
-				GCC_C_LANGUAGE_STANDARD = gnu11;
-				INFOPLIST_FILE = "phyphox screenshots/Info.plist";
-				IPHONEOS_DEPLOYMENT_TARGET = 12.2;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@loader_path/Frameworks",
-				);
-				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
-				MTL_FAST_MATH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = "de.rwth-aachen.phyphox-screenshots";
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_TARGET_NAME = phyphox;
-			};
-			name = Debug;
-		};
-		C051CFB422AEEB4100355864 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CLANG_ANALYZER_NONNULL = YES;
-				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
-				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
-				CLANG_ENABLE_OBJC_WEAK = YES;
-				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
-				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
-				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = 44GTV4NJA9;
-				GCC_C_LANGUAGE_STANDARD = gnu11;
-				INFOPLIST_FILE = "phyphox screenshots/Info.plist";
-				IPHONEOS_DEPLOYMENT_TARGET = 12.2;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@loader_path/Frameworks",
-				);
-				MTL_FAST_MATH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = "de.rwth-aachen.phyphox-screenshots";
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_COMPILATION_MODE = wholemodule;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_TARGET_NAME = phyphox;
-			};
-			name = Release;
-		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -2419,15 +2461,6 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		A1FA9A1229ACC5F800E0FDBF /* Build configuration list for PBXNativeTarget "phyphoxTests" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				A1FA9A1329ACC5F800E0FDBF /* Debug */,
-				A1FA9A1429ACC5F800E0FDBF /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
 		8A5A0108000000000000AA18 /* Build configuration list for PBXNativeTarget "phyphoxUITests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -2437,11 +2470,11 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		C051CFC322AEEB4100355864 /* Build configuration list for PBXNativeTarget "phyphox screenshots" */ = {
+		A1FA9A1229ACC5F800E0FDBF /* Build configuration list for PBXNativeTarget "phyphoxTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				C051CFB322AEEB4100355864 /* Debug */,
-				C051CFB422AEEB4100355864 /* Release */,
+				A1FA9A1329ACC5F800E0FDBF /* Debug */,
+				A1FA9A1429ACC5F800E0FDBF /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

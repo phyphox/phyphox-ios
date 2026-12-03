@@ -76,8 +76,7 @@ private final class AudioToneElementHandler: ResultElementHandler, LookupElement
     func endElement(text: String, attributes: AttributeContainer) throws {
         let attributes = attributes.attributes(keyedBy: Attribute.self)
         
-        //An invalid waveform is an error, only an absent attribute selects the default
-        //(enum-invalid-value in phyphox-docs)
+        //An invalid waveform is an error, only an absent attribute selects the default (enum-invalid-value in phyphox-docs)
         let waveform: AudioWaveform = try attributes.optionalValue(for: .waveform) ?? .sine
         
         let inputs = inputsHandler.results
@@ -215,7 +214,7 @@ private final class BluetoothInputElementHandler: ResultElementHandler, Childles
 
 struct BluetoothOutputBlockDescriptor {
     let id: String?
-    let name: String?
+    let nameFilter: BluetoothNameFilter
     let uuid: CBUUID?
     let autoConnect: Bool
     let inputs: [BluetoothInputDescriptor]
@@ -239,6 +238,7 @@ private final class BluetoothElementHandler: ResultElementHandler, LookupElement
     private enum Attribute: String, AttributeKey {
         case id
         case name
+        case nameRegex
         case uuid
         case autoConnect
         case address
@@ -253,7 +253,7 @@ private final class BluetoothElementHandler: ResultElementHandler, LookupElement
         }
 
         let id: String? = attributes.optionalString(for: .id)
-        let name: String? = attributes.optionalString(for: .name)
+        let nameFilter = try parseBluetoothNameFilter(name: attributes.optionalString(for: .name), regex: attributes.optionalString(for: .nameRegex))
         let uuidString: String? = attributes.optionalString(for: .uuid)
         let uuid: CBUUID?
         if let uuidString = uuidString {
@@ -261,10 +261,10 @@ private final class BluetoothElementHandler: ResultElementHandler, LookupElement
         } else {
             uuid = nil
         }
-        
+
         let autoConnect: Bool = try attributes.optionalValue(for: .autoConnect) ?? false
-        
-        results.append(BluetoothOutputBlockDescriptor(id: id, name: name, uuid: uuid, autoConnect: autoConnect, inputs: inputHandler.results, configs: configHandler.results))
+
+        results.append(BluetoothOutputBlockDescriptor(id: id, nameFilter: nameFilter, uuid: uuid, autoConnect: autoConnect, inputs: inputHandler.results, configs: configHandler.results))
     }
 }
 
@@ -275,8 +275,7 @@ struct FlashlightOutputDescriptor {
 private final class FlashlightElementHandler: ResultElementHandler, LookupElementHandler {
     var results = [FlashlightOutputDescriptor]()
 
-    //The input element of the flashlight is identical to the parameter inputs of the audio
-    //output plugins, so their handler is reused
+    //The flashlight's input element is identical to the audio output's parameter inputs, so their handler is reused
     private let inputHandler = AudioOutputSubInputElementHandler()
 
     var childHandlers: [String : ElementHandler]
