@@ -15,7 +15,7 @@
 "damageWarning" = "Будь-ласка, дбайливо поводьтеся з Вашим телефоном під час експериментів. Ні в якому разі не дозволяйте йому падати на тверді поверхні з висоти і не піддавайте його впливу сильних магнітних полів. Автори phyphox не несуть відповідальності за будь-які пошкодження Вашого телефону.";
 "info" = "Інформація";
 "credits" = "Подяки";
-"creditsRWTH" = "phyphox було створено в Інституті Фізики №2 Університету Аахена.";
+"creditsRWTH" = "phyphox створено у 2-му Інституті фізики RWTH Aachen University (Рейнсько-Вестфальського технічного університету Аахена).";
 "creditsNames" = "Розробка і концепт:\nDr. Sebastian Staacks\nКонцепт:\nProf. Christoph Stampfer\nПрограмування:\nGaurav Tripathee\nDominik Dorsel\nJonas Gessner\nCamilla Lummerzheim";
 "gpl" = "Phyphox це програма з відкритим кодом, що розповсюджується згідно GNU General Public Licence. Для додаткової інформації і отримання доступу до коду відвідайте http://phyphox.org. Ти не менше, назви \"phyphox\" і \"RWTH Aachen\" є зареєстрованими торговими марками.";
 "sensorLinearAcceleration" = "Лінійне прискорення";
