@@ -69,7 +69,7 @@
 "share" = "Поділитись знімком екрану";
 "share_subject" = "Знімок екрану з phyphox";
 "share_pick_share" = "Поділитися через";
-"switch_to_calibrated_magnetometer" = "Переключитись на калібрований магнетометр";
+"switch_to_calibrated_magnetometer" = "Перейти на відкалібрований магнетометр";
 "switch_to_raw_magnetometer" = "Переключитись на первинний сигнал магнетометра";
 "enableRemoteServer" = "Включити віддалений доступ";
 "disableRemoteServer" = "Виключити віддалений доступ";
