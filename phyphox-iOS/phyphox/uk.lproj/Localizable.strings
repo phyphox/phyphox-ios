@@ -32,9 +32,9 @@
 "sensorNotAvailableWarningTitle" = "Сенсор не доступний.";
 "sensorNotAvailableWarningText1" = "Сенсор";
 "sensorNotAvailableWarningText2" = "не доступний. Зазвичай це означає, що ваш пристрій просто не має сенсора цього типу.";
-"sensorNotAvailableWarningMoreInfo" = "Додаткова інформація";
+"sensorNotAvailableWarningMoreInfo" = "Докладніше";
 "sensorNotAvailableWarningMoreInfoURL" = "http://phyphox.org/faq/#faqMissingSensor";
-"appleBanWarningMoreInfo" = "Інформація";
+"appleBanWarningMoreInfo" = "Докладніше";
 "appleBanWarningMoreInfoURL" = "http://phyphox.org/faq/#faqAppleBan";
 "ok" = "OK";
 "tryagain" = "Ще раз";
@@ -176,7 +176,7 @@
 "bt_location_explanation" = "Android вимагає дозвіл доступу до розташування для пошуку Bluetooth пристроїв, так як результат може бути використаний для отримання інформації про розташування. Зараз ви отримаєте запит на цей дозвіл. Необхідно надати його для проведення сканування пристроїв Bluetooth.";
 "bt_exception_uuid" = "Характеристика з UUID";
 "bt_exception_uuid2" = "не знайдена.";
-"bt_exception_disabled" = "Bluetooth деактивовано. Будь-ласка, включіть bluetooth та спробуйте знову.";
+"bt_exception_disabled" = "Bluetooth деактивовано. Будь-ласка, включіть Bluetooth та спробуйте знову.";
 "bt_exception_connection" = "Не вдається відкрити з'єднання Bluetooth.";
 "bt_exception_notfound" = "Bluetooth пристрій не знайдено.";
 "bt_exception_services" = "Не вдається знайти сервіс.";
@@ -199,7 +199,7 @@
 "bt_error_discovering" = "Помилка при відкритті сервісів з пристрою Bluetooth.";
 "bt_fail_reading" = "Невдала операція зчитування.";
 "bt_fail_writing" = "Невдала операція запису.";
-"bt_more_info_link_text" = "Якщо ваш пристрій не підтримується, виберіть \"Інформація\", щоб дізнатись більше про гнучку підтримку Bluetooth Low Energy в phyphox на нашій веб-сторінці.";
+"bt_more_info_link_text" = "Якщо ваш пристрій не підтримується, виберіть \"Докладніше\", щоб дізнатись більше про гнучку підтримку Bluetooth Low Energy в phyphox на нашій веб-сторінці.";
 "bt_more_info_link_button" = "Докладніше";
 "bt_more_info_link_url" = "https://phyphox.org/ble";
 "sensorAttitude" = "Положення в просторі";
