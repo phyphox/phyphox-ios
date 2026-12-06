@@ -86,7 +86,7 @@
 "fontSize" = "Розмір шрифта";
 "show_description" = "Інформація про експеримент";
 "save_locally" = "Додати експеримент до колекції";
-"save_locally_message" = "Цей експеримент було відкрито з віддаленого джерела. Ви хочете додати його до своєї колекції?";
+"save_locally_message" = "Цей експеримент відкрито з віддаленого джерела. Додати його до вашої колекції експериментів?";
 "save_locally_button" = "Зберегти до колекції";
 "save_locally_done" = "Експеримент успішно додано до колекції.";
 "save_state" = "Зберегти стан експерименту";
@@ -97,15 +97,15 @@
 "save_state_share" = "Поділитись";
 "save_state_subject" = "Стан експерименту від phyphox";
 "save_state_default_title" = "Виміри";
-"save_state_success" = "Стан було збережено до твоєї колекції.";
+"save_state_success" = "Стан було збережено до вашої колекції.";
 "timedRun" = "Контроль часу";
 "pick_exportSets" = "Виберіть набір даних для експорту.";
 "pick_exportFormat" = "Виберіть формат даних.";
 "noDrawableData" = "Немає даних для відображення.";
 "categoryNewExperiment" = "Прості експерименти користувача";
 "categoryRawSensor" = "Первинні дані сенсорів";
-"experimentinfo_hint" = "Загляньте в інформацію про експеримент, щоб дізнатись про те, як ним користуватись.";
-"start_hint" = "Торкніться трикутника щоб розпочати експеримент.";
+"experimentinfo_hint" = "Перегляньте інформацію про експеримент, щоб дізнатися, як ним користуватися.";
+"start_hint" = "Торкніться трикутника щоб почати експеримент.";
 "help" = "Допомога та інформація";
 "experimentsPhyphoxOrg" = "Ідеї для експериментів і інструкції";
 "experimentsPhyphoxOrgURL" = "http://phyphox.org/experiments";
@@ -150,7 +150,7 @@
 "newExperimentBluetooth" = "Додати експеримент для пристрою Bluetooth";
 "newExperimentBluetoothErrorTitle" = "Помилка сканування Bluetooth";
 "newExperimentBluetoothLoadFromDevice" = "Завантаження з пристрою";
-"newExperimentBluetoothLoadFromDeviceInfo" = "На цьому пристрої знайдено конфігурацію експеримента phyphox. Виберіть \"Завантажити з пристрою\" щоб відкрити її.";
+"newExperimentBluetoothLoadFromDeviceInfo" = "На цьому пристрої знайдено конфігурацію експерименту phyphox. Виберіть «Завантажити з пристрою», щоб відкрити її.";
 "newExperimentQR" = "Додати експеримент з QR коду";
 "newExperimentQRscan" = "Скануйте QR код з конфігурацією експеримента.";
 "newExperimentQRErrorTitle" = "Помилка QR коду.";
@@ -210,7 +210,7 @@
 "networkVisitPrivacyURL" = "Політика конфіденційності";
 "networkPrivacyInfo" = "Цей експеримент використовує мережеве з'єднання, тож дані можуть передаватися до мережевого сервісу. Щоб дізнатися більше, натисніть «Політика конфіденційності» нижче — відкриється вебсторінка з відповідною політикою від автора експерименту. Якщо мережевий сервіс не є локальним пристроєм, майте на увазі, що під час цього експерименту phyphox може передавати такі дані:";
 "networkPrivacyUniqueID" = "Ідентифікатор, який є унікальним для цього пристрою та мережевої служби. Він дає можливість зв'язати всі дані, надіслані цим пристроєм під час цього експерименту, між собою.";
-"networkPrivacySensorData" = "Дані наступних сенсорів:";
+"networkPrivacySensorData" = "Дані з сенсорів:";
 "networkPrivacySensorMicrophone" = "Записи з мікрофону або дані, отримані з таких записів.";
 "networkPrivacySensorLocation" = "Дані про розташування (дані GPS або аналогічні).";
 "networkPrivacyDeviceInfo" = "Точна інформація про модель вашого пристрою та/або версію програмного забезпечення.";
@@ -222,7 +222,7 @@
 "beeperCountdown" = "Звуки зворотного відліку";
 "beeperStart" = "Звук початку";
 "beeperRunning" = "Звуки під час вимірів";
-"beeperStop" = "Звук закінчення";
+"beeperStop" = "Звук зупинки";
 "activate_all" = "Активувати все";
 "deactivate_all" = "Деактивувати все";
 "common_unit_short_arbitrary_unit" = "відн. од.";
@@ -359,7 +359,7 @@
 "common_musical_note_g7" = "G7";
 "common_musical_note_ab7" = "G#7 / Ab7";
 "remoteDepthGUIWarning" = "Перегляд та керування датчиком LiDAR/ToF у віддаленому доступі не підтримується.";
-"depthAggregationMode" = "Тип агрегації";
+"depthAggregationMode" = "Спосіб об'єднання";
 "depthAggregationModePrompt" = "Виберіть спосіб об'єднання даних про глибину в межах вибраної ділянки.";
 "depthAggregationModeClosest" = "Найближчий";
 "depthAggregationModeAverage" = "Усереднення";
@@ -440,7 +440,7 @@
 "applyZoomTargetSameUnit" = "такою самою одиницею вимірювання (%@)";
 "applyZoomTargetSameAxis" = "будь-якою віссю %@";
 "showQRCodeForRemoteURL" = "QR-код веб-адреси";
-"warning_photosensitivity_message" = "Цей експеримент може створювати високочастотні світлові імпульси. Це може спричинити дискомфорт або напади в людей із фотосенситивною епілепсією. \n\nУникайте прямого погляду на джерело світла.";
+"warning_photosensitivity_message" = "Цей експеримент може створювати високочастотні світлові імпульси. Це може спричинити дискомфорт або напади в людей із фоточутливою епілепсією. \n\nУникайте прямого погляду на джерело світла.";
 "notSet" = "Не вказано";
 "preview" = "Попередній перегляд";
 "permission_microphone_required" = "Потрібен мікрофон";
