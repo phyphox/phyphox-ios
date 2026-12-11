@@ -437,3 +437,11 @@
 "settingsUnitSystemImperial" = "Imperial / US customary";
 "unit_dialog_title" = "Μονάδα";
 "unit_dialog_experiment_default" = "προκαθορισμένη";
+"switch_to_calibrated_gyroscope" = "Μετάβαση σε βαθμονομημένο γυροσκόπιο";
+"switch_to_raw_gyroscope" = "Μετάβαση σε μη βαθμονομημένο γυροσκόπιο";
+"invalidValue" = "Άκυρη τιμή";
+"applyZoomRange" = "%1$@: %2$@ έως %3$@";
+"applyZoomTargetSameUnit" = "ίδια μονάδα (%@)";
+"applyZoomTargetSameAxis" = "οποιονδήποτε %@ άξονα";
+"permission_motion_required" = "Άδεια για Motion/fitness";
+"permission_motion_denied" = "Το πείραμα απαιτεί πρόσβαση σε δεδομένα κίνησης, αλλά η πρόσβαση απορρίφθηκε. Παρακαλώ δώστε την απαιτούμενη άδεια στo Settings->Privacy->Motion and Fitness";
