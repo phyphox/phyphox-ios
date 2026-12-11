@@ -444,4 +444,11 @@
 "applyZoomTargetSameUnit" = "ίδια μονάδα (%@)";
 "applyZoomTargetSameAxis" = "οποιονδήποτε %@ άξονα";
 "permission_motion_required" = "Άδεια για Motion/fitness";
-"permission_motion_denied" = "Το πείραμα απαιτεί πρόσβαση σε δεδομένα κίνησης, αλλά η πρόσβαση απορρίφθηκε. Παρακαλώ δώστε την απαιτούμενη άδεια στo Settings->Privacy->Motion and Fitness";
+"permission_motion_denied" = "Το πείραμα απαιτεί πρόσβαση σε δεδομένα κίνησης, αλλά η πρόσβαση απορρίφθηκε. Παρακαλώ χορηγήστε την απαιτούμενη άδεια στο Settings->Privacy->Motion and Fitness";
+"permission_motion_restricted" = "Το πείραμα απαιτεί πρόσβαση σε δεδομένα κίνησης, αλλά η πρόσβαση έχει απαγορευτεί. Παρακαλώ χορηγήστε την απαιτούμενη άδεια στο Settings->Privacy->Motion and Fitness";
+"permission_camera_required" = "Απαιτείται φωτογραφική μηχανή";
+"permission_camera_denied" = "Το πείραμα απαιτεί πρόσβαση στη φωτογραφική μηχανή αλλά η πρόσβαση απορρίφθηκε. Παρακαλώ χορηγήστε την απαιτούμενη άδεια στο Settings->Privacy->Camera";
+"permission_camera_restricted" = "Το πείραμα απαιτεί πρόσβαση στη φωτογραφική μηχανή, αλλά η πρόσβαση απαγορεύεται. Παρακαλώ χορηγήστε την απαιτούμενη άδεια στο Settings->Screen Time->Restrictions->Allowed features->Camera";
+"common_quantity_short_luminance" = "Lv";
+"rangeSliderLowerValue" = "Μικρότερη τιμή";
+"rangeSliderUpperValue" = "Ανώτερη τιμή";
