@@ -204,7 +204,7 @@
 "bt_more_info_link_url" = "https://phyphox.org/ble";
 "sensorAttitude" = "Положення в просторі";
 "leave_experiment" = "Вийти з експерименту";
-"leave_experiment_question" = "Вийти з експерименту і видалити виміри?";
+"leave_experiment_question" = "Вийти з експерименту та видалити записані дані?";
 "leave" = "Вийти";
 "networkPrivacyWarning" = "Попередження про захист персональних даних";
 "networkVisitPrivacyURL" = "Політика конфіденційності";
