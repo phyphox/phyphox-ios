@@ -49,9 +49,9 @@
 "confirmDeleteTitle" = "Точно видалити?";
 "stop" = "Зупинити";
 "start" = "Почати";
-"clear_data" = "Стерти дані";
-"clear_data_question" = "Стерти записані дані?";
-"clear" = "Очистити";
+"clear_data" = "Видалити дані";
+"clear_data_question" = "Видалити записані дані?";
+"clear" = "Видалити";
 "timed_stop" = "Зупинити контроль часу";
 "timed_start" = "Почати контроль часу";
 "loadingTitle" = "Завантаження";
@@ -370,7 +370,7 @@
 "sensorCamera" = "Камера";
 "cameraFrontFacing" = "Фронтальна камера";
 "cameraBackFacing" = "Основна камера";
-"clear_data_question_select" = "Очистити записані дані та зазначені нижче додаткові параметри?";
+"clear_data_question_select" = "Видалити записані дані та зазначені нижче додаткові параметри?";
 "warning_photosensitivity" = "Обережно: яскраві спалахи та миготіння";
 "device_overheating" = "Перегрів пристрою";
 "device_heating_serious" = "Пристрій сильно нагрівся. Ліхтарик вимкнено, щоб телефон міг охолонути.";
