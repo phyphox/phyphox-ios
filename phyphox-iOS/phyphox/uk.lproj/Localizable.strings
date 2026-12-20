@@ -17,7 +17,7 @@
 "credits" = "Подяки";
 "creditsRWTH" = "phyphox створено у 2-му Інституті фізики RWTH Aachen University (Рейнсько-Вестфальського технічного університету Аахена).";
 "creditsNames" = "Розробка і концепт:\nDr. Sebastian Staacks\nКонцепт:\nProf. Christoph Stampfer\nПрограмування:\nGaurav Tripathee\nDominik Dorsel\nJonas Gessner\nCamilla Lummerzheim";
-"gpl" = "Phyphox це програма з відкритим кодом, що розповсюджується згідно GNU General Public Licence. Для додаткової інформації і отримання доступу до коду відвідайте http://phyphox.org. Ти не менше, назви \"phyphox\" і \"RWTH Aachen\" є зареєстрованими торговими марками.";
+"gpl" = "Phyphox це програма з відкритим кодом, що розповсюджується згідно GNU General Public Licence. Для додаткової інформації і отримання доступу до коду відвідайте http://phyphox.org. Тим не менше, назви \"phyphox\" і \"RWTH Aachen\" є зареєстрованими торговими марками.";
 "sensorLinearAcceleration" = "Лінійне прискорення";
 "sensorLight" = "Світло";
 "sensorGyroscope" = "Гіроскоп";
