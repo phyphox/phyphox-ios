@@ -107,9 +107,9 @@
 "experimentinfo_hint" = "Перегляньте інформацію про експеримент, щоб дізнатися, як ним користуватися.";
 "start_hint" = "Торкніться трикутника щоб почати експеримент.";
 "help" = "Допомога та інформація";
-"experimentsPhyphoxOrg" = "Ідеї для експериментів і інструкції";
+"experimentsPhyphoxOrg" = "Ідеї для експериментів та інструкції";
 "experimentsPhyphoxOrgURL" = "http://phyphox.org/experiments";
-"faqPhyphoxOrg" = "Часті питання";
+"faqPhyphoxOrg" = "Часті запитання";
 "faqPhyphoxOrgURL" = "http://phyphox.org/faq";
 "remotePhyphoxOrg" = "Інформація про віддалений контроль";
 "remotePhyphoxOrgURL" = "http://phyphox.org/remote-control";
